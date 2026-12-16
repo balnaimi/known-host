@@ -12,7 +12,8 @@ A Linux-only native Electron desktop app for the two parts of SSH that collect s
 - **`~/.ssh/known_hosts`** — search, verify live host keys, explain duplicate IPs, and remove stale entries.
 - **`~/.ssh/config`** — browse, add, edit, and delete `Host` blocks with a live preview.
 - **Desktop-first UI** — one window with a custom titlebar, sidebar navigation, light/dark themes, and safe backups.
-- **No external browser** — Chromium and Node are bundled in the AppImage.
+- **No external browser for the app UI** — Chromium and Node are bundled in the AppImage.
+- **Update checks** — checks GitHub Releases once on launch and on demand from the sidebar.
 
 It is built for a common homelab problem: a server gets an old DHCP address, so the next SSH connection reports `REMOTE HOST IDENTIFICATION HAS CHANGED`, or you end up wiping the entire file.
 
@@ -25,21 +26,27 @@ It is built for a common homelab problem: a server gets an old DHCP address, so 
 The ready-to-use Linux AppImage is published on the [Releases page](https://github.com/balnaimi/known-host/releases/latest). It is Linux-only and it is not committed to Git because the single-file Electron bundle is about 108 MB, above GitHub's 100 MB file limit.
 
 ```bash
-chmod +x known-host-1.4.1-x86_64.AppImage
-./known-host-1.4.1-x86_64.AppImage
+chmod +x known-host-1.5.0-x86_64.AppImage
+./known-host-1.5.0-x86_64.AppImage
 ```
 
-- Opens a native window directly; it never opens a browser tab.
+- Opens a native window directly; the app UI does not load in a browser tab. Update release links open in your system browser.
 - A second launch focuses the existing window.
 - The internal server listens on a random `127.0.0.1` port, so it does not conflict with old services on port 4599.
 - Closing the window stops the internal server and the process.
 - If FUSE is unavailable on your system:
 
 ```bash
-APPIMAGE_EXTRACT_AND_RUN=1 ./known-host-1.4.1-x86_64.AppImage
+APPIMAGE_EXTRACT_AND_RUN=1 ./known-host-1.5.0-x86_64.AppImage
 ```
 
 Requirements for the AppImage: x86_64 Linux and FUSE 2. Everything else is bundled. The app targets Node.js 22.12+ for development and for building from source.
+
+## Update checks
+
+The desktop app checks GitHub's public Releases API once at launch. Use **Check for updates** in the sidebar to check again at any time. If a newer release exists, the app shows an update banner and a version badge; **View release** opens the release page in the system browser. It does not download or install updates automatically.
+
+The update request is a read-only HTTPS GET to `api.github.com`; it sends no SSH data or keys. No periodic polling is performed. If the check fails or the API is rate-limited, startup stays quiet and a manual check shows a short error message.
 
 ## Interface
 
@@ -169,12 +176,13 @@ Environment variables apply to both the desktop app and browser mode. Exported d
 Example:
 
 ```bash
-KH_HOME=/tmp/kh-demo KH_MAX_BACKUPS=100 ./known-host-1.4.1-x86_64.AppImage
+KH_HOME=/tmp/kh-demo KH_MAX_BACKUPS=100 ./known-host-1.5.0-x86_64.AppImage
 ```
 
 ## Security notes
 
-- The desktop app listens on `127.0.0.1` on a random port, uses Electron `contextIsolation` and renderer sandboxing, and never opens external links.
+- The desktop app listens on `127.0.0.1` on a random port, uses Electron `contextIsolation` and renderer sandboxing, and opens no external links except the allowlisted GitHub release page from the update banner. It does not load remote content inside the app window.
+- At launch, and when you press **Check for updates**, the app makes a read-only request to GitHub's public latest-release endpoint. Update checks send no SSH data, keys, or telemetry.
 - Browser mode has no authentication. Keep `KH_HOST=127.0.0.1` (the default) and do not expose it to the internet.
 - Using `KH_HOST=0.0.0.0` for phone access in browser mode opens it to every device on the network.
 - The app needs write access to `known_hosts` and `config`. If either file is read-only, a banner appears and writes are disabled.
@@ -215,7 +223,7 @@ npm install
 
 - The script uses `node_modules/electron/dist`, or you can pass `ELECTRON_DIST=/path/to/electron/dist`.
 - It uses a cached `appimagetool` in `.cache/` or downloads one if missing.
-- Output: `dist/known-host-1.4.1-x86_64.AppImage` and its `.sha256` checksum.
+- Output: `dist/known-host-1.5.0-x86_64.AppImage` and its `.sha256` checksum.
 - Electron is pinned to version 44.0.0 in `package.json`. `npm install` runs the package's `postinstall` hook to download the Electron runtime.
 
 ## Release process
@@ -228,8 +236,8 @@ The [Release workflow](.github/workflows/release.yml) publishes a GitHub release
 4. Tag the commit and push the tag.
 
 ```bash
-git tag -a v1.4.1 -m "known-host 1.4.1"
-git push origin v1.4.1
+git tag -a v1.5.0 -m "known-host 1.5.0"
+git push origin v1.5.0
 ```
 
 The workflow verifies that the tag matches `package.json`, installs Electron, runs the tests, builds the AppImage, extracts the matching `CHANGELOG.md` section as the release notes, and uploads both the AppImage and its `.sha256` file to the GitHub release. It fails if the changelog section for the tag version is missing. The [Tests workflow](.github/workflows/ci.yml) runs the suite on Node 22 and 24 for pushes and pull requests.
@@ -240,7 +248,7 @@ The workflow verifies that the tag matches `package.json`, installs Electron, ru
 npm test
 ```
 
-Tests cover both file parsers, exact-token deletion, CRLF endings, hashed HMAC entries, SSH config block editing, duplicate prevention, insertion before `Host *`/`Match`, backup and restore, stale-write rejection (409), localization integrity for the app and the project website, and release-note extraction from `CHANGELOG.md`.
+Tests cover both file parsers, exact-token deletion, CRLF endings, hashed HMAC entries, SSH config block editing, duplicate prevention, insertion before `Host *`/`Match`, backup and restore, stale-write rejection (409), localization integrity for the app and the project website, update-check version and release parsing, and release-note extraction from `CHANGELOG.md`.
 
 ## Project structure
 
@@ -254,6 +262,7 @@ lib/names.mjs           Names from ~/.ssh/config and /etc/hosts
 lib/store.mjs           Backups, atomic writes, restore (per-file prefix)
 lib/scan.mjs            Bounded parallel ssh-keyscan checks
 lib/release-notes.mjs   Extract one version's release notes from CHANGELOG.md
+lib/updates.mjs         GitHub release lookup and version comparison
 public/                 UI (HTML, CSS, JS, no framework)
 public/locales/         en.json and ar.json UI translation files
 public/fonts/           Bundled Inter and Tajawal fonts

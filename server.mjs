@@ -7,7 +7,8 @@
  *   KH_FILE=/path/to/known_hosts KH_BACKUP_DIR=/tmp/kh node server.mjs
  *
  * The server only listens on loopback by default, serves static files and a
- * small JSON API. It never contacts a third party; ssh-keyscan is run against
+ * small JSON API. Its only automatic outbound request is the GitHub Releases
+ * check used to look for a newer version of known-host. ssh-keyscan runs against
  * hosts only when the user presses "check". Nothing is executed from the SSH
  * config — it is parsed, validated and written back.
  */
@@ -28,9 +29,10 @@ import { decorateGroups, loadNameIndex } from './lib/names.mjs';
 import { applyHostChange, parseSshConfig } from './lib/ssh-config.mjs';
 import { FileStore } from './lib/store.mjs';
 import { isScannableHost, keyscanAvailable, scanHosts } from './lib/scan.mjs';
+import { checkForUpdate } from './lib/updates.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
-const VERSION = '1.4.1';
+const VERSION = '1.5.0';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -473,6 +475,7 @@ async function serveStatic(req, res, pathname, cfg) {
 
 export async function startServer(options = {}) {
   const cfg = { ...defaultConfig(), ...options };
+  const updateChecker = typeof options.updateCheck === 'function' ? options.updateCheck : checkForUpdate;
   if (options.home) {
     if (!options.file) cfg.file = path.join(cfg.home, '.ssh', 'known_hosts');
     if (!options.configFile) cfg.configFile = path.join(cfg.home, '.ssh', 'config');
@@ -517,6 +520,14 @@ export async function startServer(options = {}) {
           version: VERSION,
           canQuit: Boolean(cfg.allowShutdown),
         });
+        return;
+      }
+      if (req.method === 'GET' && pathname === '/api/update-check') {
+        try {
+          sendJson(res, 200, { ok: true, ...(await updateChecker({ currentVersion: VERSION })) });
+        } catch {
+          sendJson(res, 502, { ok: false, error: 'update-check-failed', message: 'Could not check for updates.' });
+        }
         return;
       }
       if (req.method === 'GET' && pathname === '/api/state') {

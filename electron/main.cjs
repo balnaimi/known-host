@@ -1,6 +1,6 @@
 'use strict';
 
-const { app, BrowserWindow, Menu, dialog, ipcMain, screen } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, screen, shell } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
@@ -191,3 +191,19 @@ ipcMain.on('window:close', (event) => {
   windowFromEvent(event)?.close();
 });
 ipcMain.handle('window:is-maximized', (event) => Boolean(windowFromEvent(event)?.isMaximized()));
+
+ipcMain.handle('app:open-external', async (event, target) => {
+  if (!windowFromEvent(event)) return false;
+  try {
+    const url = new URL(String(target || ''));
+    const releasePath = url.pathname === '/balnaimi/known-host/releases'
+      || url.pathname.startsWith('/balnaimi/known-host/releases/');
+    if (url.protocol !== 'https:' || url.hostname !== 'github.com' || url.username || url.password || !releasePath) {
+      return false;
+    }
+    await shell.openExternal(url.href);
+    return true;
+  } catch {
+    return false;
+  }
+});

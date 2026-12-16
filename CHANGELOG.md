@@ -4,6 +4,18 @@ All notable changes to known-host are documented here. Versions follow Semantic 
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-16
+
+### Added
+
+- Automatic update check once at desktop launch, plus a **Check for updates** action in the sidebar.
+- Update banner and sidebar version badge when a newer GitHub release exists; **View release** opens the allowlisted release page in the system browser. Updates are never downloaded or installed automatically.
+- Read-only `/api/update-check` endpoint with version comparison and release-URL validation.
+
+### Changed
+
+- The README, website, and in-app local-status wording now explain the single GitHub Releases request used for update checks.
+
 ## [1.4.1] - 2026-12-16
 
 A maintenance release with the bilingual website, clearer Linux-only support, and the transparent app icon.

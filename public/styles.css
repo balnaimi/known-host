@@ -225,6 +225,9 @@ kbd {
   color: var(--chrome-muted); font-family: var(--font-mono); font-size: 9.5px; line-height: 1;
 }
 .navitem.active .navbadge { background: rgba(79, 143, 247, .2); color: #cfe2ff; }
+.navitem:disabled { opacity: .62; cursor: default; }
+.navitem.is-checking .icon { animation: spin .75s linear infinite; }
+.navitem.update-nav .navbadge { background: var(--success-soft); color: var(--success); }
 .sidebar-footer {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   padding: 12px 8px 0; margin-top: 10px; border-top: 1px solid var(--chrome-border);

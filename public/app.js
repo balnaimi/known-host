@@ -63,6 +63,7 @@ const S = {
   canQuit: false,
   theme: document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark',
   maximized: false,
+  update: { status: 'idle', info: null, dismissed: false },
 };
 
 const dom = {};
@@ -201,6 +202,100 @@ function handleApiError(error) {
   }
 }
 
+/* ----------------------------------------------------------------- updates */
+
+function updateBanner() {
+  const { status, info, dismissed } = S.update;
+  if (status !== 'available' || dismissed || !info) return null;
+  return {
+    tone: 'info',
+    icon: 'i-refresh',
+    text: t('update.available', {
+      version: `<b>v${esc(info.latestVersion)}</b>`,
+      current: `<b>v${esc(info.currentVersion)}</b>`,
+    }),
+    actions: [
+      { label: t('update.viewRelease'), action: 'update-release' },
+      { label: t('banner.dismiss'), action: 'update-dismiss' },
+    ],
+  };
+}
+
+function renderUpdateUi() {
+  if (dom.updateBtn) {
+    const checking = S.update.status === 'checking';
+    dom.updateBtn.disabled = checking;
+    dom.updateBtn.classList.toggle('is-checking', checking);
+    dom.updateBtn.setAttribute('aria-busy', String(checking));
+  }
+  if (dom.updateBadge) {
+    const latest = S.update.status === 'available' && S.update.info ? S.update.info.latestVersion : '';
+    dom.updateBadge.hidden = !latest;
+    dom.updateBadge.textContent = latest ? `v${latest}` : '';
+  }
+  if (S.data) renderBanners();
+  if (S.config) renderConfigBanners();
+}
+
+function handleUpdateBannerAction(action) {
+  if (action === 'update-release') {
+    openReleasePage();
+    return true;
+  }
+  if (action === 'update-dismiss') {
+    S.update.dismissed = true;
+    renderUpdateUi();
+    return true;
+  }
+  return false;
+}
+
+async function checkForUpdates({ manual = false } = {}) {
+  if (S.update.status === 'checking') return;
+  const previous = { status: S.update.status, info: S.update.info, dismissed: S.update.dismissed };
+  S.update.status = 'checking';
+  S.update.dismissed = false;
+  renderUpdateUi();
+  try {
+    const result = await api('/api/update-check');
+    S.update.info = {
+      currentVersion: result.currentVersion,
+      latestVersion: result.latestVersion,
+      releaseUrl: result.releaseUrl,
+      releaseName: result.releaseName || null,
+      publishedAt: result.publishedAt || null,
+    };
+    S.update.status = result.updateAvailable ? 'available' : 'current';
+    S.update.dismissed = false;
+    renderUpdateUi();
+    if (manual && !result.updateAvailable) {
+      toast(t('update.upToDate', { version: `v${result.currentVersion}` }), { kind: 'success', timeout: 4000 });
+    }
+  } catch {
+    S.update.status = previous.status === 'checking' ? 'idle' : previous.status;
+    S.update.info = previous.info;
+    S.update.dismissed = previous.dismissed;
+    renderUpdateUi();
+    if (manual) toast(t('update.failed'), { kind: 'error' });
+  }
+}
+
+async function openReleasePage() {
+  const url = S.update.info && S.update.info.releaseUrl;
+  if (!url) return;
+  if (window.desktop && typeof window.desktop.openExternal === 'function') {
+    try {
+      const opened = await window.desktop.openExternal(url);
+      if (!opened) throw new Error('denied');
+    } catch {
+      toast(t('update.openFailed'), { kind: 'error' });
+    }
+    return;
+  }
+  const opened = window.open(url, '_blank', 'noopener,noreferrer');
+  if (!opened) toast(t('update.openFailed'), { kind: 'error' });
+}
+
 /* ------------------------------------------------------------------ boot */
 
 document.addEventListener('DOMContentLoaded', init);
@@ -220,6 +315,7 @@ async function init() {
   } catch (error) {
     renderFatal(error);
   }
+  checkForUpdates({ manual: false });
   setInterval(pollFile, 9000);
   window.addEventListener('focus', () => {
     if ((S.data || S.config) && !S.scanning) pollFile();
@@ -237,7 +333,7 @@ function cacheDom() {
     'configList', 'configEmpty', 'configEmptyTitle', 'configEmptyBody', 'configEmptyAdd', 'configReadonly',
     'quitBtn', 'titlebar', 'titlebarView', 'viewTitle', 'viewSubtitle', 'viewEyebrow',
     'navHostsCount', 'navConfigCount', 'versionLabel', 'themeBtn', 'themeIcon',
-    'winMin', 'winMax', 'winClose', 'winMaxIcon',
+    'winMin', 'winMax', 'winClose', 'winMaxIcon', 'updateBtn', 'updateBadge',
   ];
   for (const id of ids) dom[id] = document.getElementById(id);
 }
@@ -271,6 +367,7 @@ function bindEvents() {
   dom.quitBtn.addEventListener('click', () => openQuitConfirm());
   dom.themeBtn.addEventListener('click', () => applyTheme(S.theme === 'dark' ? 'light' : 'dark', true));
   dom.backupsBtn.addEventListener('click', () => openBackups());
+  if (dom.updateBtn) dom.updateBtn.addEventListener('click', () => checkForUpdates({ manual: true }));
   dom.scanBtn.addEventListener('click', () => runScan());
   dom.fileChip.addEventListener('click', () => {
     const state = activeState();
@@ -402,6 +499,7 @@ function bindEvents() {
     const button = event.target.closest('[data-banner]');
     if (!button) return;
     const action = button.dataset.banner;
+    if (handleUpdateBannerAction(action)) return;
     if (action === 'refresh') refreshAll();
     else if (action === 'delete-changed') {
       const changed = [...S.scan.entries()].filter(([, result]) => result.status === 'changed').map(([id]) => S.byId.get(id)).filter(Boolean);
@@ -465,8 +563,10 @@ function bindEvents() {
   dom.configBanners.addEventListener('click', (event) => {
     const button = event.target.closest('[data-banner]');
     if (!button) return;
-    if (button.dataset.banner === 'refresh') refreshAll();
-    else if (button.dataset.banner === 'add') openConfigEditor(null);
+    const action = button.dataset.banner;
+    if (handleUpdateBannerAction(action)) return;
+    if (action === 'refresh') refreshAll();
+    else if (action === 'add') openConfigEditor(null);
   });
 
   dom.configList.addEventListener('click', (event) => {
@@ -672,7 +772,7 @@ function renderFrame() {
   dom.navHostsCount.textContent = S.data ? fmt(S.data.stats.servers) : '—';
   dom.navConfigCount.textContent = S.config ? fmt(S.config.stats.hosts) : '—';
   const state = activeState();
-  dom.versionLabel.textContent = state && state.meta && state.meta.version ? `v${state.meta.version}` : 'v1.4.1';
+  dom.versionLabel.textContent = state && state.meta && state.meta.version ? `v${state.meta.version}` : 'v1.5.0';
 
   updateThemeButton();
   updateWindowLabels();
@@ -727,6 +827,8 @@ function renderStats() {
 function renderBanners() {
   const banners = [];
   const file = S.data.file;
+  const update = updateBanner();
+  if (update) banners.push(update);
 
   if (S.external) {
     banners.push({
@@ -980,6 +1082,8 @@ function renderConfigBanners() {
   }
   const state = S.config;
   const banners = [];
+  const update = updateBanner();
+  if (update) banners.push(update);
   if (!state.file.exists) {
     banners.push({ tone: 'warn', icon: 'i-info', text: t('config.missing'), actions: [{ label: t('config.add'), action: 'add' }] });
   } else if (!state.file.writable) {

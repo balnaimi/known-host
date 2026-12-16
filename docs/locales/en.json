@@ -39,7 +39,7 @@
   "features.backups.title": "Backups and undo",
   "features.backups.body": "Every write creates a backup before it happens. Restore from the sidebar, undo immediately, and never lose a working config.",
   "features.local.title": "Local by design",
-  "features.local.body": "No cloud account, no telemetry, and no external browser. The internal server listens only on loopback, and the AppImage carries its own Chromium.",
+  "features.local.body": "No cloud account, no telemetry, and no external browser for the app UI. The internal server listens only on loopback, and the AppImage carries its own Chromium. The only outbound request is an update check against GitHub Releases, triggered at launch or when you ask.",
   "features.languages.title": "English and Arabic",
   "features.languages.body": "The interface ships in English by default and can switch to Arabic with RTL layout. All copy lives in external locale files.",
   "story.eyebrow": "Why I built this",

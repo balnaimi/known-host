@@ -23,7 +23,7 @@ const FIXTURE = [
   `${HASHED} ssh-ed25519 ${KEY_4}`,
 ].join('\n') + '\n';
 
-async function setup(t, { config = null, allowShutdown = false } = {}) {
+async function setup(t, { config = null, allowShutdown = false, updateCheck = null } = {}) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'known-host-test-'));
   const file = path.join(dir, 'known_hosts');
   const backupDir = path.join(dir, 'backups');
@@ -31,7 +31,7 @@ async function setup(t, { config = null, allowShutdown = false } = {}) {
   await fs.mkdir(path.join(home, '.ssh'), { recursive: true });
   await fs.writeFile(file, FIXTURE, { mode: 0o600 });
   if (config !== null) await fs.writeFile(path.join(home, '.ssh', 'config'), config, { mode: 0o600 });
-  const app = await startServer({ file, backupDir, home, port: 0, host: '127.0.0.1', maxBackups: 10, allowShutdown });
+  const app = await startServer({ file, backupDir, home, port: 0, host: '127.0.0.1', maxBackups: 10, allowShutdown, updateCheck });
   t.after(async () => {
     await app.close();
     await fs.rm(dir, { recursive: true, force: true });
@@ -376,4 +376,31 @@ test('API: AppImage mode exposes canQuit', async (t) => {
   assert.equal(ping.body.app, 'known-host');
   // Do not call /api/shutdown here: it terminates the test process by design.
   assert.ok(app);
+});
+
+test('API: update checks use the configured checker', async (t) => {
+  const { json } = await setup(t, {
+    updateCheck: async ({ currentVersion }) => ({
+      currentVersion,
+      latestVersion: '9.9.9',
+      updateAvailable: true,
+      releaseUrl: 'https://github.com/balnaimi/known-host/releases/tag/v9.9.9',
+    }),
+  });
+  const result = await json('/api/update-check');
+  assert.equal(result.response.status, 200);
+  assert.equal(result.body.ok, true);
+  assert.equal(result.body.updateAvailable, true);
+  assert.equal(result.body.latestVersion, '9.9.9');
+  assert.deepEqual(result.body.releaseUrl, 'https://github.com/balnaimi/known-host/releases/tag/v9.9.9');
+});
+
+test('API: update-check failures are reported without crashing', async (t) => {
+  const { json } = await setup(t, {
+    updateCheck: async () => { throw new Error('offline'); },
+  });
+  const result = await json('/api/update-check');
+  assert.equal(result.response.status, 502);
+  assert.equal(result.body.ok, false);
+  assert.equal(result.body.error, 'update-check-failed');
 });

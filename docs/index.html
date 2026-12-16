@@ -110,7 +110,7 @@
           <article class="feature">
             <div class="icon-box"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 19 6v5.6c0 4.4-2.9 7.4-7 9.4-4.1-2-7-5-7-9.4V6z"/><path d="m8.5 12 2.3 2.3 4.7-4.7"/></svg></div>
             <h3 data-i18n="features.local.title">Local by design</h3>
-            <p data-i18n="features.local.body">No cloud account, no telemetry, and no external browser. The internal server listens only on loopback, and the AppImage carries its own Chromium.</p>
+            <p data-i18n="features.local.body">No cloud account, no telemetry, and no external browser for the app UI. The internal server listens only on loopback, and the AppImage carries its own Chromium. The only outbound request is an update check against GitHub Releases, triggered at launch or when you ask.</p>
           </article>
           <article class="feature">
             <div class="icon-box"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18"/></svg></div>
@@ -217,11 +217,11 @@ Offending key for IP in ~/.ssh/known_hosts:27</pre>
         <div class="terminal" role="group" aria-label="Install commands" data-i18n-aria-label="install.terminalAria">
           <div class="terminal-top" aria-hidden="true"><i></i><i></i><i></i></div>
           <pre><span class="comment"># Download the latest Linux AppImage from Releases</span>
-<span class="prompt">$</span> chmod +x known-host-1.4.1-x86_64.AppImage
-<span class="prompt">$</span> ./known-host-1.4.1-x86_64.AppImage
+<span class="prompt">$</span> chmod +x known-host-1.5.0-x86_64.AppImage
+<span class="prompt">$</span> ./known-host-1.5.0-x86_64.AppImage
 
 <span class="comment"># No FUSE available?</span>
-<span class="prompt">$</span> APPIMAGE_EXTRACT_AND_RUN=1 ./known-host-1.4.1-x86_64.AppImage</pre>
+<span class="prompt">$</span> APPIMAGE_EXTRACT_AND_RUN=1 ./known-host-1.5.0-x86_64.AppImage</pre>
         </div>
       </div>
     </section>

@@ -101,14 +101,19 @@
             <span class="navlabel" data-i18n="actions.backups">Backups</span>
             <span class="navbadge" id="backupCount">0</span>
           </button>
+          <button type="button" class="navitem update-nav" id="updateBtn" data-i18n-title="actions.updateTitle">
+            <svg class="icon"><use href="#i-refresh"/></svg>
+            <span class="navlabel" data-i18n="actions.update">Check for updates</span>
+            <span class="navbadge" id="updateBadge" hidden></span>
+          </button>
         </div>
 
         <div class="sidebar-footer">
           <div class="local-status">
             <span class="statusdot"></span>
-            <span data-i18n="sidebar.local">Fully local</span>
+            <span data-i18n="sidebar.local">Local-first</span>
           </div>
-          <span class="version" id="versionLabel">v1.4.1</span>
+          <span class="version" id="versionLabel">v1.5.0</span>
         </div>
       </aside>
 
@@ -238,7 +243,7 @@
 
             <footer class="foot">
               <div class="foot-item"><svg class="icon"><use href="#i-archive"/></svg><span id="footBackup">…</span></div>
-              <div class="foot-item"><svg class="icon"><use href="#i-shield"/></svg><span data-i18n="footer.local">Everything runs locally on your machine — no key ever leaves it.</span></div>
+              <div class="foot-item"><svg class="icon"><use href="#i-shield"/></svg><span data-i18n="footer.local">SSH files and keys stay on your machine — no key ever leaves it.</span></div>
               <div class="foot-item"><kbd>/</kbd><span data-i18n="footer.shortcuts">search</span> <kbd>Esc</kbd><span data-i18n="footer.shortcuts2">close</span></div>
             </footer>
           </div>

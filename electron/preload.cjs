@@ -24,4 +24,7 @@ contextBridge.exposeInMainWorld('desktop', {
     maximizeListener = (_event, value) => callback(Boolean(value));
     ipcRenderer.on('window:maximized', maximizeListener);
   },
+  openExternal(url) {
+    return ipcRenderer.invoke('app:open-external', String(url));
+  },
 });

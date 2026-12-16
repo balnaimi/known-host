@@ -39,6 +39,13 @@ test('release notes for 1.4.1 mention the transparent icon fix', async () => {
   assert.match(notes, /compare\/v1\.4\.0\.\.\.v1\.4\.1/);
 });
 
+test('release notes for 1.5.0 mention update checking', async () => {
+  const notes = extractReleaseNotes(await changelog(), '1.5.0');
+  assert.match(notes, /Automatic update check/);
+  assert.match(notes, /Check for updates/);
+  assert.match(notes, /compare\/v1\.4\.1\.\.\.v1\.5\.0/);
+});
+
 test('release note extraction rejects an undocumented version', async () => {
   assert.throws(() => extractReleaseNotes('# Changelog\n', '9.9.9'), /CHANGELOG\.md has no release notes/);
 });

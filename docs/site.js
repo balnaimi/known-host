@@ -40,6 +40,10 @@
     for (const element of document.querySelectorAll('[data-i18n-content]')) {
       element.setAttribute('content', t(element.dataset.i18nContent));
     }
+    for (const image of document.querySelectorAll('img[data-src-en][data-src-ar]')) {
+      const source = current === 'ar' ? image.dataset.srcAr : image.dataset.srcEn;
+      if (image.getAttribute('src') !== source) image.setAttribute('src', source);
+    }
 
     const languageSelect = document.getElementById('siteLang');
     if (languageSelect) languageSelect.value = current;

@@ -62,7 +62,7 @@ All UI strings live in separate JSON files:
 
 The renderer loads both files at startup and switches language without reloading. Source code, comments, documentation, and commit messages are kept in English; Arabic text belongs only in the Arabic locale files (`public/locales/ar.json` and `docs/locales/ar.json`). The test suite checks locale key parity, placeholder parity, and that every literal UI key exists in both files.
 
-The project website is bilingual as well. It opens in English by default, and the language selector in the header switches to Arabic with RTL layout. The website copy lives in `docs/locales/en.json` and `docs/locales/ar.json`; the English source files stay English, and an early script restores a saved language before the page paints.
+The project website is bilingual as well. It opens in English by default, and the language selector in the header switches to Arabic with RTL layout and Arabic-interface screenshots. The website copy lives in `docs/locales/en.json` and `docs/locales/ar.json`; the English source files stay English, and an early script restores a saved language before the page paints.
 
 To add another language, add a locale file, include it in the loader in `public/app.js`, and update the language switch. English remains the fallback for missing keys.
 

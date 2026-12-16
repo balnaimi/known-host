@@ -107,6 +107,24 @@ test('landing page image styles preserve the screenshots aspect ratio', async ()
   assert.match(css, /img\s*\{\s*max-width:\s*100%;\s*height:\s*auto;\s*display:\s*block;\s*\}/);
 });
 
+test('landing page screenshots have English and Arabic variants', async () => {
+  const { html, js } = await siteLocales();
+  const pairs = [...html.matchAll(/<img\b[^>]*\bdata-src-en="([^"]+)"[^>]*\bdata-src-ar="([^"]+)"/g)];
+  assert.equal(pairs.length, 5);
+  for (const [, englishFile, arabicFile] of pairs) {
+    assert.notEqual(englishFile, arabicFile);
+    const english = await fs.readFile(path.join(root, 'docs', englishFile));
+    const arabic = await fs.readFile(path.join(root, 'docs', arabicFile));
+    assert.deepEqual(english.subarray(0, 8), Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+    assert.deepEqual(arabic.subarray(0, 8), Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+    assert.deepEqual(
+      [english.readUInt32BE(16), english.readUInt32BE(20)],
+      [arabic.readUInt32BE(16), arabic.readUInt32BE(20)],
+    );
+  }
+  assert.match(js, /dataset\.srcAr/);
+});
+
 test('Arabic text lives only in the Arabic locale files', async () => {
   const arabic = /[\u0600-\u06FF]/;
   const extensions = new Set(['.js', '.mjs', '.cjs', '.json', '.md', '.html', '.css', '.sh', '.yml', '.yaml', '.desktop', '.txt']);

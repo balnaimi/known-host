@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#0a111d">
+  <title>SSH Manager</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <script src="/theme-init.js"></script>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.4 5.7"/><path d="M20 4.5V11h-6.5"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6.5 7 7.6 20h8.8L17.5 7"/><path d="M10.5 11v5.5"/><path d="M13.5 11v5.5"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2.5"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 19 6v5.6c0 4.4-2.9 7.4-7 9.4-4.1-2-7-5-7-9.4V6z"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15.5" r="4"/><path d="m11 12.5 9-9"/><path d="m17 6.5 2 2"/><path d="m14 9.5 2 2"/></symbol>
+    <symbol id="i-server" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 7h.01M7 17h.01"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10.5 13.5a4 4 0 0 0 5.7 0l2.8-2.8a4 4 0 0 0-5.7-5.7L11.8 6.5"/><path d="M13.5 10.5a4 4 0 0 0-5.7 0l-2.8 2.8a4 4 0 0 0 5.7 5.7l1.5-1.5"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.5 22 20.5H2z"/><path d="M12 9.5v5"/><path d="M12 17.6h.01"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12.5 5 5L20 6.5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M4 9h10a6 6 0 0 1 0 12H9"/><path d="M8.5 13.5 4 9l4.5-4.5"/></symbol>
+    <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v10.5h14V9"/><path d="M10 13.5h4"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9.5 6 6 6-6"/></symbol>
+    <symbol id="i-radar" viewBox="0 0 24 24"><path d="M12 12 19 5"/><path d="M19 12a7 7 0 1 1-14 0 7 7 0 0 1 7-7"/><path d="M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0"/><path d="M12 12h.01"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6.5A2.5 2.5 0 0 0 4 5.5v13A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V9z"/><path d="M14 3v6h6"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><path d="M12 7.6h.01"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="16" rx="2.5"/><path d="m7 9.5 3 2.5-3 2.5"/><path d="M13 15h4"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4.5L20 8.5a2.1 2.1 0 0 0-3-3L5.5 17z"/><path d="m14.5 6.5 3 3"/></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M6.4 6.4a8 8 0 1 0 11.2 0"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/></symbol>
+    <symbol id="i-win-min" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-win-max" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1.5"/></symbol>
+    <symbol id="i-win-restore" viewBox="0 0 24 24"><rect x="4" y="8" width="12" height="12" rx="1.5"/><path d="M8 8V6a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/></symbol>
+    <symbol id="i-win-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-command" viewBox="0 0 24 24"><path d="M7 7h10v10H7z"/><path d="M4 4h4v4H4zM16 4h4v4h-4zM4 16h4v4H4zM16 16h4v4h-4z"/></symbol>
+    <symbol id="i-hard-drive" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 13h18"/><path d="M7 16h.01M11 16h.01"/></symbol>
+  </svg>
+
+  <div class="window">
+    <header class="titlebar" id="titlebar" dir="ltr">
+      <div class="titlebar-brand">
+        <img class="titlebar-logo" src="/app-icon.png" alt="">
+        <span class="titlebar-title">SSH Manager</span>
+        <span class="titlebar-divider"></span>
+        <span class="titlebar-view" id="titlebarView">known_hosts</span>
+      </div>
+      <div class="window-controls">
+        <button type="button" class="winbtn" id="winMin" data-i18n-title="window.minimize" aria-label="Minimize">
+          <svg class="icon"><use href="#i-win-min"/></svg>
+        </button>
+        <button type="button" class="winbtn" id="winMax" aria-label="Maximize">
+          <svg class="icon"><use id="winMaxIcon" href="#i-win-max"/></svg>
+        </button>
+        <button type="button" class="winbtn close" id="winClose" data-i18n-title="window.close" aria-label="Close">
+          <svg class="icon"><use href="#i-win-close"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="shell">
+      <aside class="sidebar">
+        <div class="sidebar-brand">
+          <img class="brand-icon" src="/app-icon.png" alt="">
+          <div class="brand-copy">
+            <span class="brand-name">SSH Manager</span>
+            <span class="brand-sub" data-i18n="sidebar.brandSub">Local workspace</span>
+          </div>
+        </div>
+
+        <div class="sidebar-scroll">
+          <div class="sidebar-label" data-i18n="nav.workspace">Workspace</div>
+          <nav class="nav" id="viewTabs" role="tablist" aria-label="views">
+            <button type="button" class="navitem active" data-view="hosts" role="tab" aria-selected="true">
+              <svg class="icon"><use href="#i-key"/></svg>
+              <span class="navlabel">known_hosts</span>
+              <span class="navbadge" id="navHostsCount">—</span>
+            </button>
+            <button type="button" class="navitem" data-view="config" role="tab" aria-selected="false">
+              <svg class="icon"><use href="#i-file"/></svg>
+              <span class="navlabel">SSH config</span>
+              <span class="navbadge" id="navConfigCount">—</span>
+            </button>
+          </nav>
+
+          <div class="sidebar-label" data-i18n="nav.system">System</div>
+          <button type="button" class="navitem" id="backupsBtn">
+            <svg class="icon"><use href="#i-archive"/></svg>
+            <span class="navlabel" data-i18n="actions.backups">Backups</span>
+            <span class="navbadge" id="backupCount">0</span>
+          </button>
+        </div>
+
+        <div class="sidebar-footer">
+          <div class="local-status">
+            <span class="statusdot"></span>
+            <span data-i18n="sidebar.local">Fully local</span>
+          </div>
+          <span class="version" id="versionLabel">v1.3.0</span>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div class="page-head">
+            <span class="eyebrow" id="viewEyebrow" data-i18n="view.eyebrow">LOCAL WORKSPACE</span>
+            <h1 id="viewTitle">Host keys</h1>
+            <p id="viewSubtitle">Review stored host keys, verify live connections, and clean up stale addresses.</p>
+          </div>
+          <div class="topbar-actions">
+            <button type="button" class="filechip" id="fileChip" data-i18n-title="file.title">
+              <span class="statusdot" id="fileDot"></span>
+              <svg class="icon"><use href="#i-file"/></svg>
+              <span class="filepath mono" id="filePath">…</span>
+              <svg class="icon copy"><use href="#i-copy"/></svg>
+            </button>
+            <button type="button" class="iconbtn bordered" id="refreshBtn" data-i18n-title="actions.refresh">
+              <svg class="icon"><use href="#i-refresh"/></svg>
+            </button>
+            <button type="button" class="iconbtn bordered" id="themeBtn" data-i18n-title="theme.toLight">
+              <svg class="icon"><use id="themeIcon" href="#i-sun"/></svg>
+            </button>
+            <button type="button" class="btn ghost lang" id="langBtn" data-i18n-title="actions.lang">AR</button>
+            <button type="button" class="iconbtn bordered" id="quitBtn" hidden data-i18n-title="quit.title" data-i18n-aria-label="quit.title">
+              <svg class="icon"><use href="#i-power"/></svg>
+            </button>
+          </div>
+        </header>
+
+        <div class="content">
+          <div class="app" id="appContent">
+            <section class="view" id="hostsView">
+              <section class="stats" id="stats" aria-label="summary"></section>
+
+              <div class="banners" id="banners"></div>
+
+              <section class="toolbar">
+                <div class="searchbox" id="searchbox">
+                  <svg class="icon"><use href="#i-search"/></svg>
+                  <input id="searchInput" type="search" autocomplete="off" spellcheck="false" data-i18n-placeholder="search.placeholder" data-i18n-aria-label="search.placeholder" placeholder="Search by host, IP, key type or fingerprint…">
+                  <kbd class="kbd">/</kbd>
+                  <button type="button" class="searchclear" id="searchClear" hidden data-i18n-title="search.clear">
+                    <svg class="icon"><use href="#i-x"/></svg>
+                  </button>
+                </div>
+                <div class="toolbar-row">
+                  <div class="filters" id="filters" role="group"></div>
+                  <div class="toolbar-end">
+                    <div class="selectwrap">
+                      <select id="sortSelect"></select>
+                      <svg class="icon chev"><use href="#i-chevron"/></svg>
+                    </div>
+                    <button type="button" class="btn ghost" id="scanBtn">
+                      <svg class="icon"><use href="#i-radar"/></svg>
+                      <span id="scanBtnLabel">Live check</span>
+                    </button>
+                  </div>
+                </div>
+              </section>
+
+              <div class="listhead">
+                <span class="listcount" id="listCount"></span>
+                <button type="button" class="linkbtn" id="selectAllBtn"></button>
+              </div>
+
+              <section class="scanbar" id="scanBar" hidden></section>
+
+              <main class="list" id="list"></main>
+
+              <section class="empty" id="empty" hidden>
+                <div class="empty-ico"><svg class="icon"><use href="#i-search"/></svg></div>
+                <h2 id="emptyTitle">No matches</h2>
+                <p id="emptyBody">Try another term or clear the filters.</p>
+                <button type="button" class="btn ghost" id="emptyClear" data-i18n="empty.clear">Clear search</button>
+              </section>
+            </section>
+
+            <section class="view" id="configView" hidden>
+              <section class="stats" id="configStats" aria-label="config summary"></section>
+
+              <div class="banners" id="configBanners"></div>
+
+              <section class="toolbar">
+                <div class="searchbox" id="configSearchbox">
+                  <svg class="icon"><use href="#i-search"/></svg>
+                  <input id="configSearchInput" type="search" autocomplete="off" spellcheck="false" data-i18n-placeholder="config.search" data-i18n-aria-label="config.search" placeholder="Search SSH hosts…">
+                  <kbd class="kbd">/</kbd>
+                  <button type="button" class="searchclear" id="configSearchClear" hidden data-i18n-title="search.clear">
+                    <svg class="icon"><use href="#i-x"/></svg>
+                  </button>
+                </div>
+                <div class="toolbar-row">
+                  <div class="config-hint" id="configHint"></div>
+                  <div class="toolbar-end">
+                    <button type="button" class="btn primary" id="configAddBtn">
+                      <svg class="icon"><use href="#i-plus"/></svg>
+                      <span data-i18n="config.add">Add host</span>
+                    </button>
+                    <button type="button" class="btn ghost" id="configRawBtn">
+                      <svg class="icon"><use href="#i-file"/></svg>
+                      <span data-i18n="config.raw">View file</span>
+                    </button>
+                  </div>
+                </div>
+              </section>
+
+              <div class="listhead">
+                <span class="listcount" id="configCount"></span>
+                <span class="config-note" id="configNote"></span>
+              </div>
+
+              <main class="config-list" id="configList"></main>
+
+              <section class="empty" id="configEmpty" hidden>
+                <div class="empty-ico"><svg class="icon"><use href="#i-server"/></svg></div>
+                <h2 id="configEmptyTitle">No hosts yet</h2>
+                <p id="configEmptyBody">Add the first Host block to your SSH config.</p>
+                <button type="button" class="btn primary" id="configEmptyAdd">
+                  <svg class="icon"><use href="#i-plus"/></svg>
+                  <span data-i18n="config.add">Add host</span>
+                </button>
+              </section>
+
+              <section class="readonly-panel" id="configReadonly" hidden></section>
+            </section>
+
+            <footer class="foot">
+              <div class="foot-item"><svg class="icon"><use href="#i-archive"/></svg><span id="footBackup">…</span></div>
+              <div class="foot-item"><svg class="icon"><use href="#i-shield"/></svg><span data-i18n="footer.local">Everything runs locally on your machine — no key ever leaves it.</span></div>
+              <div class="foot-item"><kbd>/</kbd><span data-i18n="footer.shortcuts">search</span> <kbd>Esc</kbd><span data-i18n="footer.shortcuts2">close</span></div>
+            </footer>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="selbar" id="selbar" hidden>
+    <div class="selbar-inner">
+      <span class="selcount" id="selCount"></span>
+      <button type="button" class="linkbtn" id="selClear" data-i18n="selection.clear">Clear selection</button>
+      <button type="button" class="btn danger" id="selDelete">
+        <svg class="icon"><use href="#i-trash"/></svg>
+        <span data-i18n="selection.delete">Delete selected</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="modal-layer" id="modalLayer" hidden>
+    <div class="modal-backdrop" data-close="1"></div>
+    <div class="modal-host" id="modalHost" role="dialog" aria-modal="true"></div>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

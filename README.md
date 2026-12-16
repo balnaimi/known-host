@@ -1,0 +1,257 @@
+# SSH Manager
+
+[![Tests](https://github.com/balnaimi/known-host/actions/workflows/ci.yml/badge.svg)](https://github.com/balnaimi/known-host/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/balnaimi/known-host)](https://github.com/balnaimi/known-host/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+A native Electron desktop app for the two parts of SSH that collect stale state:
+
+- **`~/.ssh/known_hosts`** — search, verify live host keys, explain duplicate IPs, and remove stale entries.
+- **`~/.ssh/config`** — browse, add, edit, and delete `Host` blocks with a live preview.
+- **Desktop-first UI** — one window with a custom titlebar, sidebar navigation, light/dark themes, and safe backups.
+- **No external browser** — Chromium and Node are bundled in the AppImage.
+
+It is built for a common homelab problem: a server gets an old DHCP address, so the next SSH connection reports `REMOTE HOST IDENTIFICATION HAS CHANGED`, or you end up wiping the entire file.
+
+![SSH Manager](docs/desktop.png)
+
+## Download and run
+
+The ready-to-use AppImage is published on the [Releases page](https://github.com/balnaimi/known-host/releases/latest). It is not committed to Git because the single-file Electron bundle is about 108 MB, above GitHub's 100 MB file limit.
+
+```bash
+chmod +x SSH-Manager-1.3.0-x86_64.AppImage
+./SSH-Manager-1.3.0-x86_64.AppImage
+```
+
+- Opens a native window directly; it never opens a browser tab.
+- A second launch focuses the existing window.
+- The internal server listens on a random `127.0.0.1` port, so it does not conflict with old services on port 4599.
+- Closing the window stops the internal server and the process.
+- If FUSE is unavailable on your system:
+
+```bash
+APPIMAGE_EXTRACT_AND_RUN=1 ./SSH-Manager-1.3.0-x86_64.AppImage
+```
+
+Requirements for the AppImage: x86_64 Linux and FUSE 2. Everything else is bundled. The app targets Node.js 22.12+ for development and for building from source.
+
+## Interface
+
+- Custom window titlebar with minimize, maximize, and close controls.
+- Sidebar navigation with live counts for `known_hosts`, `SSH config`, and backups.
+- Light and dark themes, controlled from the sun/moon button.
+- English (default) and Arabic (RTL) interfaces, controlled from the language button.
+- The window has a 1040×700 minimum size, and remembers the last view and sort order.
+
+![Light theme](docs/desktop-light.png)
+
+### Keyboard
+
+- `/` — focus search.
+- `Esc` — close the active modal or clear focus.
+- `Ctrl+C`, `Ctrl+V`, and `Ctrl+A` work in inputs through Electron's hidden Edit menu.
+
+## Localization
+
+All UI strings live in separate JSON files:
+
+- `public/locales/en.json` — English (default and fallback).
+- `public/locales/ar.json` — Arabic (RTL).
+
+The renderer loads both files at startup and switches language without reloading. Source code, comments, documentation, and commit messages are kept in English; Arabic text belongs only in the Arabic locale file. The test suite checks locale key parity, placeholder parity, and that every literal UI key exists in both files.
+
+To add another language, add a locale file, include it in the loader in `public/app.js`, and update the language switch. English remains the fallback for missing keys.
+
+## Cleanup workflow
+
+`known_hosts` stores no dates or last-used timestamps, so the app cannot label an entry as "old" while that host still responds. It can, however, show the signals that matter:
+
+- **Changed** — the live check found a different host key at the same address. This usually means DHCP reassigned the IP. The result banner offers **Delete changed**.
+- **No response** — `ssh-keyscan` received nothing from the address. The host may be off, removed, firewalled, or using a name that no longer resolves. The result banner offers **Show unreachable** and the filter bar adds a **No response** filter.
+- **Repeated IP** — the same key is stored for multiple IP addresses, a strong DHCP indicator.
+- **Hashed** — entries stored by `HashKnownHosts`. They cannot be scanned unless the name is known.
+- **Invalid** — malformed lines.
+- **Match** — the stored key still matches. If the host is an experiment, it has to be removed manually.
+
+### Steps
+
+1. Optionally search or filter first. The live check only scans visible entries.
+2. Press **Live check**.
+3. After the scan:
+   - use **Delete changed** for changed host keys where the IP now belongs to another machine;
+   - use **Show unreachable** or the **No response** filter for non-responding entries.
+4. Review the list. A switched-off server also counts as "no response", so do not delete everything blindly.
+5. Press **Select visible**, then **Delete selected**, or delete a single card.
+
+![Cleanup view](docs/cleanup.png)
+
+### Safety notes
+
+- Every delete creates a backup and shows an **Undo** action. Backups can also be restored from the **Backups** sidebar button.
+- A matching host key does not mean SSH login works. If the live check says **Match** but authentication fails, check the SSH config (`User`, `Port`, `IdentityFile`) instead of deleting `known_hosts`.
+- Hashed entries need a known host name before the app can reveal them; use the **Hashed** filter and remove only entries you no longer need.
+- Test entries in `~/.ssh/config` are removed from the **SSH config** tab; there is no connectivity scan for config blocks at this time.
+
+## `known_hosts` features
+
+- **Instant search** by host name, IP, key type, or fingerprint. Short queries do not match inside random fingerprint text.
+- **Smart filters**: issues, repeated IPs, shared keys, hashed entries, invalid lines, changed keys, and no-response results after a live check.
+- **Per-host deletion**: when a line contains multiple host names (`a,b key`), deleting `a` leaves `b` intact.
+- **Live check** through `ssh-keyscan`: compares the key the server presents now with the stored key.
+- **DHCP detection**: groups fingerprints that appear on more than one IP. Click the "keys on several IPs" stat to isolate those cases.
+- **`HashKnownHosts` support**: hashed entries appear locked; search by the host name or IP to reveal matches.
+- **Automatic backup before every edit** and an immediate Undo action.
+
+## `SSH config` features
+
+- Every `Host` block is shown as a card with aliases, `HostName`, `User`, `Port`, `IdentityFile`, and option count.
+- Add, edit, and delete hosts from a form with a **live preview** of the block.
+- Extra options (such as `ProxyJump` and `PreferredAuthentications`) go in a separate field, one option per line.
+- Editing rewrites **one block only**. Global options, `Include`, `Match`, comments, and unrelated blocks remain byte-for-byte intact.
+- New hosts are inserted **before the first `Host *` or `Match`** block so their priority is not shadowed.
+- Duplicate aliases, invalid ports, and `Host`/`Match` lines inside the extra-options field are rejected.
+- View and copy the complete raw config file from the UI.
+- `Include`, `Match`, and global options appear in a read-only panel and are not changed when hosts are edited.
+
+![SSH config](docs/config.png)
+
+![Host editor](docs/config-editor.png)
+
+## DHCP recovery scenario
+
+1. Press **Live check**. It scans only the entries currently visible (after search or filters).
+2. An entry marked **Changed** means the current key on the network differs from the stored key — usually another machine received the IP.
+3. Use **Delete changed** in the red banner, or delete entries individually.
+4. The next SSH connection asks `yes/no` once and stores the correct key.
+
+A faster alternative is to search for the IP, inspect the key, and delete it.
+
+## How `SSH config` is rewritten
+
+- Blocks are rebuilt in the order `Host`, `HostName`, `User`, `Port`, `IdentityFile`, then extra options.
+- Comments and blank lines inside a block are preserved as part of the extra options and written back.
+- Deleting a host removes only that block's lines; neighbouring comments and blocks stay.
+- Every operation creates a backup first, writes to a temporary file, and atomically renames it into place.
+- If the file changed outside the UI, the write is rejected instead of overwriting the external change.
+- No command from an SSH config file is ever executed. The file is parsed, edited as text, and written.
+
+## Backups and restore
+
+- All backups are stored in `~/.ssh/known_hosts-backups` (override with `KH_BACKUP_DIR`):
+  - `known_hosts.<timestamp>.bak`
+  - `config.<timestamp>.bak`
+- The last 40 backups of each type are kept.
+- The **Backups** sidebar button lists backups for the currently open file, with reason, time, and a restore button.
+- Every delete or edit also produces an immediate **Undo** action.
+
+## Settings
+
+Environment variables apply to both the desktop app and browser mode. Exported desktop launchers do not inherit custom variables automatically; launch from a terminal or set the files directly when you need overriding:
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `KH_HOST` | `127.0.0.1` | Internal server listen address |
+| `KH_PORT` | `4599` | Browser-mode port; the desktop app uses a random port |
+| `KH_HOME` | User home | Base for `~/.ssh` and `~/.ssh/config` |
+| `KH_FILE` | `~/.ssh/known_hosts` | known_hosts file |
+| `KH_CONFIG_FILE` | `~/.ssh/config` | SSH config file |
+| `KH_BACKUP_DIR` | `~/.ssh/known_hosts-backups` | Backup directory |
+| `KH_MAX_BACKUPS` | `40` | Backups kept per file |
+
+Example:
+
+```bash
+KH_HOME=/tmp/kh-demo KH_MAX_BACKUPS=100 ./SSH-Manager-1.3.0-x86_64.AppImage
+```
+
+## Security notes
+
+- The desktop app listens on `127.0.0.1` on a random port, uses Electron `contextIsolation` and renderer sandboxing, and never opens external links.
+- Browser mode has no authentication. Keep `KH_HOST=127.0.0.1` (the default) and do not expose it to the internet.
+- Using `KH_HOST=0.0.0.0` for phone access in browser mode opens it to every device on the network.
+- The app needs write access to `known_hosts` and `config`. If either file is read-only, a banner appears and writes are disabled.
+
+## Development
+
+Requires Node.js 22.12 or newer. Electron is only needed for the desktop app:
+
+```bash
+npm install
+npm run desktop
+```
+
+For a safe test copy:
+
+```bash
+mkdir -p /tmp/kh-demo/.ssh
+cp ~/.ssh/known_hosts /tmp/kh-demo/.ssh/known_hosts
+cp ~/.ssh/config /tmp/kh-demo/.ssh/config 2>/dev/null || true
+KH_HOME=/tmp/kh-demo npm run desktop
+```
+
+A browser-mode server is still available for development:
+
+```bash
+node server.mjs
+# http://127.0.0.1:4599
+```
+
+It has no authentication and is not the shipped desktop app.
+
+## Build the AppImage
+
+```bash
+npm install
+./build-appimage.sh
+```
+
+- The script uses `node_modules/electron/dist`, or you can pass `ELECTRON_DIST=/path/to/electron/dist`.
+- It uses a cached `appimagetool` in `.cache/` or downloads one if missing.
+- Output: `dist/SSH-Manager-1.3.0-x86_64.AppImage` and its `.sha256` checksum.
+- Electron is pinned to version 44.0.0 in `package.json`. `npm install` runs the package's `postinstall` hook to download the Electron runtime.
+
+## Release process
+
+The [Release workflow](.github/workflows/release.yml) publishes a GitHub release whenever a version tag is pushed:
+
+```bash
+git tag -a v1.3.0 -m "SSH Manager 1.3.0"
+git push origin v1.3.0
+```
+
+The workflow verifies that the tag matches `package.json`, installs Electron, runs the tests, builds the AppImage, and uploads both the AppImage and its `.sha256` file to the GitHub release. The [Tests workflow](.github/workflows/ci.yml) runs the suite on Node 22 and 24 for pushes and pull requests.
+
+## Tests
+
+```bash
+npm test
+```
+
+Tests cover both file parsers, exact-token deletion, CRLF endings, hashed HMAC entries, SSH config block editing, duplicate prevention, insertion before `Host *`/`Match`, backup and restore, stale-write rejection (409), and localization integrity.
+
+## Project structure
+
+```text
+electron/main.cjs       Electron window, hidden menu, IPC, server lifecycle
+electron/preload.cjs    Narrow window-control bridge
+server.mjs              Internal HTTP server and JSON API
+lib/known-hosts.mjs     known_hosts parsing, grouping, fingerprints, exact deletion
+lib/ssh-config.mjs      SSH config parsing and safe Host-block editing
+lib/names.mjs           Names from ~/.ssh/config and /etc/hosts
+lib/store.mjs           Backups, atomic writes, restore (per-file prefix)
+lib/scan.mjs            Bounded parallel ssh-keyscan checks
+public/                 UI (HTML, CSS, JS, no framework)
+public/locales/         en.json and ar.json UI translation files
+public/fonts/           Bundled Inter and Tajawal fonts
+public/theme-init.js    Theme and language direction before first paint
+packaging/              AppRun, desktop entry, and icon
+build-appimage.sh       Electron AppImage build and checksum
+test/                   node:test suites
+docs/                   Screenshots for this README
+.github/workflows/      Tests and Release workflows
+```
+
+## License
+
+[MIT](LICENSE). Screenshots use synthetic data.

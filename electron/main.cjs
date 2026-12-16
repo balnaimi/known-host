@@ -1,0 +1,187 @@
+'use strict';
+
+const { app, BrowserWindow, Menu, dialog, ipcMain, screen } = require('electron');
+const fs = require('node:fs');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+
+const APP_NAME = 'SSH Manager';
+const ROOT = path.join(__dirname, '..');
+const DEBUG = process.env.SSH_MANAGER_DEBUG === '1';
+const ICON = path.join(__dirname, 'icon.png');
+
+app.setName(APP_NAME);
+app.setDesktopName('ssh-manager.desktop');
+// Independent settings/localStorage folder, independent of the browser build.
+const userDataDir = path.join(app.getPath('appData'), 'ssh-manager');
+try {
+  fs.mkdirSync(userDataDir, { recursive: true });
+  app.setPath('userData', userDataDir);
+} catch {
+  /* fall back to Electron's default userData location */
+}
+app.commandLine.appendSwitch('class', 'ssh-manager');
+if (DEBUG) {
+  app.commandLine.appendSwitch('remote-debugging-port', process.env.SSH_MANAGER_DEBUG_PORT || '9222');
+}
+
+let mainWindow = null;
+let serverApp = null;
+
+function windowFromEvent(event) {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  return win && win === mainWindow ? win : null;
+}
+
+function broadcastWindowState(win) {
+  if (win && !win.isDestroyed()) win.webContents.send('window:maximized', win.isMaximized());
+}
+
+function createWindow(url) {
+  const area = screen.getPrimaryDisplay().workAreaSize;
+  const width = Math.max(1040, Math.min(1480, Math.round(area.width * 0.88)));
+  const height = Math.max(700, Math.min(1000, Math.round(area.height * 0.88)));
+
+  mainWindow = new BrowserWindow({
+    width,
+    height,
+    minWidth: 1040,
+    minHeight: 700,
+    frame: false,
+    show: false,
+    backgroundColor: '#070c14',
+    title: APP_NAME,
+    icon: ICON,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.cjs'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      spellcheck: false,
+      devTools: DEBUG,
+    },
+  });
+
+  mainWindow.setMenuBarVisibility(false);
+  mainWindow.setAutoHideMenuBar(true);
+  mainWindow.once('ready-to-show', () => {
+    if (mainWindow) mainWindow.show();
+  });
+  mainWindow.loadURL(url);
+
+  const allowedOrigin = new URL(url).origin;
+  mainWindow.webContents.on('will-navigate', (event, target) => {
+    try {
+      if (new URL(target).origin !== allowedOrigin) event.preventDefault();
+    } catch {
+      event.preventDefault();
+    }
+  });
+  mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  mainWindow.webContents.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown') return;
+    const key = String(input.key || '').toLowerCase();
+    if (key === 'f5' || (input.control && key === 'r')) event.preventDefault();
+  });
+
+  mainWindow.on('maximize', () => broadcastWindowState(mainWindow));
+  mainWindow.on('unmaximize', () => broadcastWindowState(mainWindow));
+  mainWindow.on('enter-full-screen', () => broadcastWindowState(mainWindow));
+  mainWindow.on('leave-full-screen', () => broadcastWindowState(mainWindow));
+  mainWindow.on('closed', () => {
+    mainWindow = null;
+  });
+  mainWindow.webContents.on('render-process-gone', (_event, details) => {
+    if (details.reason === 'clean-exit') return;
+    dialog.showErrorBox(APP_NAME, `The window process stopped unexpectedly.\n\n${details.reason}`);
+  });
+}
+
+async function startLocalServer() {
+  const serverUrl = pathToFileURL(path.join(ROOT, 'server.mjs')).href;
+  const mod = await import(serverUrl);
+  return mod.startServer({ host: '127.0.0.1', port: 0, allowShutdown: false });
+}
+
+function installMenu() {
+  const template = [];
+  if (process.platform === 'darwin') {
+    template.push({
+      label: APP_NAME,
+      submenu: [
+        { role: 'about' }, { type: 'separator' }, { role: 'hide' },
+        { role: 'hideOthers' }, { role: 'unhide' }, { type: 'separator' }, { role: 'quit' },
+      ],
+    });
+  }
+  template.push({
+    label: 'Edit',
+    submenu: [
+      { role: 'undo' }, { role: 'redo' }, { type: 'separator' },
+      { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' },
+    ],
+  });
+  template.push({ label: 'View', submenu: [{ role: 'togglefullscreen' }] });
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (!mainWindow) return;
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.show();
+    mainWindow.focus();
+  });
+
+  app.whenReady().then(async () => {
+    installMenu();
+    try {
+      serverApp = await startLocalServer();
+    } catch (error) {
+      dialog.showErrorBox(APP_NAME, `Could not start the local server.\n\n${error.message}`);
+      app.quit();
+      return;
+    }
+    createWindow(serverApp.url);
+  }).catch((error) => {
+    dialog.showErrorBox(APP_NAME, `Could not start ${APP_NAME}.\n\n${error.stack || error.message}`);
+    app.quit();
+  });
+
+  app.on('window-all-closed', () => {
+    app.quit();
+  });
+
+  app.on('before-quit', (event) => {
+    if (!serverApp) return;
+    event.preventDefault();
+    const current = serverApp;
+    serverApp = null;
+    current.close().catch(() => {}).finally(() => {
+      app.quit();
+    });
+  });
+
+  app.on('activate', () => {
+    if (!mainWindow && serverApp) createWindow(serverApp.url);
+  });
+
+  process.on('SIGINT', () => app.quit());
+  process.on('SIGTERM', () => app.quit());
+}
+
+ipcMain.on('window:minimize', (event) => {
+  windowFromEvent(event)?.minimize();
+});
+ipcMain.on('window:toggle-maximize', (event) => {
+  const win = windowFromEvent(event);
+  if (!win) return;
+  if (win.isMaximized()) win.unmaximize();
+  else win.maximize();
+});
+ipcMain.on('window:close', (event) => {
+  windowFromEvent(event)?.close();
+});
+ipcMain.handle('window:is-maximized', (event) => Boolean(windowFromEvent(event)?.isMaximized()));

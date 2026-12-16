@@ -1,0 +1,29 @@
+#!/bin/sh
+# AppRun — start the Electron desktop application.
+set -eu
+HERE="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)"
+export ELECTRON_OZONE_PLATFORM_HINT="${ELECTRON_OZONE_PLATFORM_HINT:-auto}"
+export CHROME_DESKTOP="ssh-manager.desktop"
+BIN="$HERE/usr/lib/ssh-manager/ssh-manager"
+
+if [ "${SSH_MANAGER_NO_SANDBOX:-0}" = "1" ]; then
+  exec "$BIN" --no-sandbox "$@"
+fi
+
+LOG="$(mktemp "${TMPDIR:-/tmp}/ssh-manager-launch.XXXXXX" 2>/dev/null || true)"
+if [ -z "$LOG" ]; then
+  exec "$BIN" "$@"
+fi
+
+status=0
+"$BIN" "$@" 2>"$LOG" || status=$?
+if [ "$status" -ne 0 ] && grep -qiE 'sandbox|setuid|suid|namespace' "$LOG"; then
+  rm -f "$LOG"
+  exec "$BIN" --no-sandbox "$@"
+fi
+if [ "$status" -ne 0 ] && [ -s "$LOG" ]; then
+  printf 'SSH Manager failed to start (exit %s):\n' "$status" >&2
+  cat "$LOG" >&2
+fi
+rm -f "$LOG"
+exit "$status"

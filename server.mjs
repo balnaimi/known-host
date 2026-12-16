@@ -30,7 +30,7 @@ import { FileStore } from './lib/store.mjs';
 import { isScannableHost, keyscanAvailable, scanHosts } from './lib/scan.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
-const VERSION = '1.4.0';
+const VERSION = '1.4.1';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',

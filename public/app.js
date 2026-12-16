@@ -672,7 +672,7 @@ function renderFrame() {
   dom.navHostsCount.textContent = S.data ? fmt(S.data.stats.servers) : '—';
   dom.navConfigCount.textContent = S.config ? fmt(S.config.stats.hosts) : '—';
   const state = activeState();
-  dom.versionLabel.textContent = state && state.meta && state.meta.version ? `v${state.meta.version}` : 'v1.4.0';
+  dom.versionLabel.textContent = state && state.meta && state.meta.version ? `v${state.meta.version}` : 'v1.4.1';
 
   updateThemeButton();
   updateWindowLabels();

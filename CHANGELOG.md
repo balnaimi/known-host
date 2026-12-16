@@ -4,6 +4,10 @@ All notable changes to known-host are documented here. Versions follow Semantic 
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-16
+
+A maintenance release with the bilingual website, clearer Linux-only support, and the transparent app icon.
+
 ### Added
 
 - A bilingual English/Arabic project website with an in-page language selector; English stays the default.
@@ -21,6 +25,7 @@ All notable changes to known-host are documented here. Versions follow Semantic 
 
 - Website screenshots no longer stretch vertically; every screenshot keeps its 1584x990 proportions.
 - The language selector now fits the mobile header in both English and Arabic.
+- The application icon now has a transparent background, removing the white square around the rounded icon in the window, taskbar, desktop entry, and website.
 
 ## [1.4.0] - 2026-12-16
 

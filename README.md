@@ -25,8 +25,8 @@ It is built for a common homelab problem: a server gets an old DHCP address, so 
 The ready-to-use Linux AppImage is published on the [Releases page](https://github.com/balnaimi/known-host/releases/latest). It is Linux-only and it is not committed to Git because the single-file Electron bundle is about 108 MB, above GitHub's 100 MB file limit.
 
 ```bash
-chmod +x known-host-1.4.0-x86_64.AppImage
-./known-host-1.4.0-x86_64.AppImage
+chmod +x known-host-1.4.1-x86_64.AppImage
+./known-host-1.4.1-x86_64.AppImage
 ```
 
 - Opens a native window directly; it never opens a browser tab.
@@ -36,7 +36,7 @@ chmod +x known-host-1.4.0-x86_64.AppImage
 - If FUSE is unavailable on your system:
 
 ```bash
-APPIMAGE_EXTRACT_AND_RUN=1 ./known-host-1.4.0-x86_64.AppImage
+APPIMAGE_EXTRACT_AND_RUN=1 ./known-host-1.4.1-x86_64.AppImage
 ```
 
 Requirements for the AppImage: x86_64 Linux and FUSE 2. Everything else is bundled. The app targets Node.js 22.12+ for development and for building from source.
@@ -169,7 +169,7 @@ Environment variables apply to both the desktop app and browser mode. Exported d
 Example:
 
 ```bash
-KH_HOME=/tmp/kh-demo KH_MAX_BACKUPS=100 ./known-host-1.4.0-x86_64.AppImage
+KH_HOME=/tmp/kh-demo KH_MAX_BACKUPS=100 ./known-host-1.4.1-x86_64.AppImage
 ```
 
 ## Security notes
@@ -215,7 +215,7 @@ npm install
 
 - The script uses `node_modules/electron/dist`, or you can pass `ELECTRON_DIST=/path/to/electron/dist`.
 - It uses a cached `appimagetool` in `.cache/` or downloads one if missing.
-- Output: `dist/known-host-1.4.0-x86_64.AppImage` and its `.sha256` checksum.
+- Output: `dist/known-host-1.4.1-x86_64.AppImage` and its `.sha256` checksum.
 - Electron is pinned to version 44.0.0 in `package.json`. `npm install` runs the package's `postinstall` hook to download the Electron runtime.
 
 ## Release process
@@ -228,8 +228,8 @@ The [Release workflow](.github/workflows/release.yml) publishes a GitHub release
 4. Tag the commit and push the tag.
 
 ```bash
-git tag -a v1.4.0 -m "known-host 1.4.0"
-git push origin v1.4.0
+git tag -a v1.4.1 -m "known-host 1.4.1"
+git push origin v1.4.1
 ```
 
 The workflow verifies that the tag matches `package.json`, installs Electron, runs the tests, builds the AppImage, extracts the matching `CHANGELOG.md` section as the release notes, and uploads both the AppImage and its `.sha256` file to the GitHub release. It fails if the changelog section for the tag version is missing. The [Tests workflow](.github/workflows/ci.yml) runs the suite on Node 22 and 24 for pushes and pull requests.

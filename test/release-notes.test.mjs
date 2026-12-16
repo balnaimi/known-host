@@ -33,6 +33,12 @@ test('release notes for the initial 1.3.0 release use the commit history link', 
   assert.match(notes, /known_hosts browser/);
 });
 
+test('release notes for 1.4.1 mention the transparent icon fix', async () => {
+  const notes = extractReleaseNotes(await changelog(), '1.4.1');
+  assert.match(notes, /transparent background/);
+  assert.match(notes, /compare\/v1\.4\.0\.\.\.v1\.4\.1/);
+});
+
 test('release note extraction rejects an undocumented version', async () => {
   assert.throws(() => extractReleaseNotes('# Changelog\n', '9.9.9'), /CHANGELOG\.md has no release notes/);
 });

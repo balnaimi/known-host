@@ -60,7 +60,9 @@ All UI strings live in separate JSON files:
 - `public/locales/en.json` — English (default and fallback).
 - `public/locales/ar.json` — Arabic (RTL).
 
-The renderer loads both files at startup and switches language without reloading. Source code, comments, documentation, and commit messages are kept in English; Arabic text belongs only in the Arabic locale file. The test suite checks locale key parity, placeholder parity, and that every literal UI key exists in both files.
+The renderer loads both files at startup and switches language without reloading. Source code, comments, documentation, and commit messages are kept in English; Arabic text belongs only in the Arabic locale files (`public/locales/ar.json` and `docs/locales/ar.json`). The test suite checks locale key parity, placeholder parity, and that every literal UI key exists in both files.
+
+The project website is bilingual as well. It opens in English by default, and the language selector in the header switches to Arabic with RTL layout. The website copy lives in `docs/locales/en.json` and `docs/locales/ar.json`; the English source files stay English, and an early script restores a saved language before the page paints.
 
 To add another language, add a locale file, include it in the loader in `public/app.js`, and update the language switch. English remains the fallback for missing keys.
 
@@ -229,7 +231,7 @@ The workflow verifies that the tag matches `package.json`, installs Electron, ru
 npm test
 ```
 
-Tests cover both file parsers, exact-token deletion, CRLF endings, hashed HMAC entries, SSH config block editing, duplicate prevention, insertion before `Host *`/`Match`, backup and restore, stale-write rejection (409), and localization integrity.
+Tests cover both file parsers, exact-token deletion, CRLF endings, hashed HMAC entries, SSH config block editing, duplicate prevention, insertion before `Host *`/`Match`, backup and restore, stale-write rejection (409), and localization integrity for the app and the project website.
 
 ## Project structure
 
@@ -249,7 +251,10 @@ public/theme-init.js    Theme and language direction before first paint
 packaging/              AppRun, desktop entry, and icon
 build-appimage.sh       Electron AppImage build and checksum
 test/                   node:test suites
-docs/                   Screenshots for this README and the GitHub Pages site
+docs/                   Screenshots and the GitHub Pages site
+docs/locales/           en.json and ar.json website translation files
+docs/site-init.js       Website language direction before first paint
+docs/site.js            Website language switcher
 .github/workflows/      Tests and Release workflows
 ```
 

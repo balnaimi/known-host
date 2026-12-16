@@ -20,6 +20,18 @@ async function locales() {
   return { en, ar, html, app };
 }
 
+async function siteLocales() {
+  const [en, ar, html, js, init, css] = await Promise.all([
+    read('docs/locales/en.json').then(JSON.parse),
+    read('docs/locales/ar.json').then(JSON.parse),
+    read('docs/index.html'),
+    read('docs/site.js'),
+    read('docs/site-init.js'),
+    read('docs/site.css'),
+  ]);
+  return { en, ar, html, js, init, css };
+}
+
 test('English and Arabic locale files expose the same keys', async () => {
   const { en, ar } = await locales();
   assert.deepEqual(Object.keys(en).sort(), Object.keys(ar).sort());
@@ -60,11 +72,46 @@ test('interface defaults to English and left-to-right', async () => {
   assert.match(app, /\/locales\/ar\.json/);
 });
 
-test('Arabic text lives only in the Arabic locale file', async () => {
+test('project website exposes matching English and Arabic locale files', async () => {
+  const { en, ar } = await siteLocales();
+  assert.deepEqual(Object.keys(en).sort(), Object.keys(ar).sort());
+  assert.ok(Object.keys(en).length > 80);
+  for (const [key, value] of Object.entries(en)) assert.equal(typeof value, 'string', key);
+  for (const [key, value] of Object.entries(ar)) assert.equal(typeof value, 'string', key);
+});
+
+test('every landing page copy key exists in both website locale files', async () => {
+  const { en, ar, html } = await siteLocales();
+  const keys = new Set();
+  for (const match of html.matchAll(/data-i18n(?:-alt|-aria-label|-content)?="([^"]+)"/g)) {
+    keys.add(match[1]);
+  }
+  for (const key of keys) {
+    assert.ok(key in en, `missing English website key: ${key}`);
+    assert.ok(key in ar, `missing Arabic website key: ${key}`);
+  }
+  assert.ok(keys.size > 80);
+});
+
+test('project website defaults to English and loads both language files', async () => {
+  const { html, js, init } = await siteLocales();
+  assert.match(html, /<html lang="en" dir="ltr">/);
+  assert.match(init, /var lang = 'en';/);
+  assert.match(init, /known-host-site-lang/);
+  assert.match(js, /locales\/en\.json/);
+  assert.match(js, /locales\/ar\.json/);
+});
+
+test('landing page image styles preserve the screenshots aspect ratio', async () => {
+  const { css } = await siteLocales();
+  assert.match(css, /img\s*\{\s*max-width:\s*100%;\s*height:\s*auto;\s*display:\s*block;\s*\}/);
+});
+
+test('Arabic text lives only in the Arabic locale files', async () => {
   const arabic = /[\u0600-\u06FF]/;
   const extensions = new Set(['.js', '.mjs', '.cjs', '.json', '.md', '.html', '.css', '.sh', '.yml', '.yaml', '.desktop', '.txt']);
   const skipDirs = new Set(['.git', 'node_modules', '.cache', '.appdir', 'dist']);
-  const skipFiles = new Set(['public/locales/ar.json', 'package-lock.json']);
+  const skipFiles = new Set(['public/locales/ar.json', 'docs/locales/ar.json', 'package-lock.json']);
   const hits = [];
 
   async function walk(dir) {

@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>known-host — a safer workspace for known_hosts and SSH config</title>
-  <meta name="description" content="A native desktop app for cleaning up known_hosts, detecting DHCP key changes, and editing SSH config safely.">
+  <meta name="description" content="A native desktop app for cleaning up known_hosts, detecting DHCP key changes, and editing SSH config safely." data-i18n-content="meta.description">
   <meta name="theme-color" content="#070c14">
   <meta property="og:title" content="known-host">
   <meta property="og:description" content="Clean up your SSH clutter with live host-key checks, safe config edits, and automatic backups.">
@@ -13,10 +13,11 @@
   <meta property="og:image" content="https://balnaimi.github.io/known-host/desktop.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <script src="site-init.js"></script>
   <link rel="stylesheet" href="site.css">
 </head>
 <body>
-  <a class="skip" href="#main">Skip to content</a>
+  <a class="skip" href="#main" data-i18n="skip">Skip to content</a>
 
   <header class="site-header">
     <div class="wrap header-inner">
@@ -24,15 +25,20 @@
         <img src="icon.png" alt="">
         <span>known-host</span>
       </a>
-      <nav class="nav" aria-label="Main navigation">
-        <a href="#features">Features</a>
-        <a href="#cleanup">Cleanup</a>
-        <a href="#config">SSH config</a>
-        <a href="#install">Install</a>
-        <a href="https://github.com/balnaimi/known-host">GitHub</a>
+      <nav class="nav" aria-label="Main navigation" data-i18n-aria-label="nav.aria">
+        <a href="#features" data-i18n="nav.features">Features</a>
+        <a href="#story" data-i18n="nav.story">Why</a>
+        <a href="#cleanup" data-i18n="nav.cleanup">Cleanup</a>
+        <a href="#config" data-i18n="nav.config">SSH config</a>
+        <a href="#install" data-i18n="nav.install">Install</a>
+        <a href="https://github.com/balnaimi/known-host" data-i18n="nav.github">GitHub</a>
       </nav>
+      <select id="siteLang" class="lang-select" aria-label="Language" data-i18n-aria-label="lang.label">
+        <option value="en" data-i18n="lang.english">English</option>
+        <option value="ar" data-i18n="lang.arabic">Arabic</option>
+      </select>
       <a class="button primary small" href="https://github.com/balnaimi/known-host/releases/latest">
-        Download
+        <span data-i18n="nav.download">Download</span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg>
       </a>
     </div>
@@ -42,30 +48,30 @@
     <section class="hero">
       <div class="wrap hero-inner">
         <div class="hero-copy">
-          <span class="eyebrow"><span class="dot"></span> Local-first SSH workspace</span>
-          <h1>Clean up your <span class="gradient">SSH clutter.</span></h1>
-          <p>A native desktop app for the two SSH files that collect stale state. Review host keys with live checks, find DHCP collisions, edit SSH config safely, and keep automatic backups for every change.</p>
+          <span class="eyebrow"><span class="dot"></span> <span data-i18n="hero.eyebrow">Local-first SSH workspace</span></span>
+          <h1><span data-i18n="hero.titleA">Clean up your</span> <span class="gradient" data-i18n="hero.titleB">SSH clutter.</span></h1>
+          <p data-i18n="hero.lead">A native desktop app for the two SSH files that collect stale state. Review host keys with live checks, find DHCP collisions, edit SSH config safely, and keep automatic backups for every change.</p>
           <div class="hero-actions">
             <a class="button primary" href="https://github.com/balnaimi/known-host/releases/latest">
-              Download AppImage
+              <span data-i18n="hero.download">Download AppImage</span>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg>
             </a>
             <a class="button ghost" href="https://github.com/balnaimi/known-host">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-2.8 17.5c.4.1.6-.2.6-.4v-1.4c-2.5.5-3-1.1-3-1.1-.4-1-1-1.4-1-1.4-.8-.6.1-.6.1-.6.9.1 1.4.9 1.4.9.8 1.4 2.1 1 2.6.8.1-.6.3-1 .6-1.2-2-.2-4.1-1-4.1-4.4 0-1 .3-1.8.9-2.4-.1-.2-.4-1.1.1-2.3 0 0 .7-.2 2.4.9a8 8 0 0 1 4.4 0c1.7-1.1 2.4-.9 2.4-.9.5 1.2.2 2.1.1 2.3.6.6.9 1.4.9 2.4 0 3.4-2.1 4.2-4.1 4.4.3.3.6.8.6 1.7v2.3c0 .2.2.5.6.4A9 9 0 0 0 12 3Z"/></svg>
-              View source
+              <span data-i18n="hero.source">View source</span>
             </a>
           </div>
           <ul class="hero-meta">
-            <li>Linux x86_64</li>
-            <li>AppImage</li>
-            <li>Electron 44</li>
-            <li>MIT license</li>
-            <li>English + Arabic UI</li>
+            <li data-i18n="hero.meta.linux">Linux x86_64</li>
+            <li data-i18n="hero.meta.appimage">AppImage</li>
+            <li data-i18n="hero.meta.electron">Electron 44</li>
+            <li data-i18n="hero.meta.mit">MIT license</li>
+            <li data-i18n="hero.meta.languages">English + Arabic UI</li>
           </ul>
         </div>
         <div class="hero-shot">
           <figure class="shot-frame">
-            <img src="desktop.png" width="1584" height="990" alt="known-host desktop app showing the host keys list">
+            <img src="desktop.png" width="1584" height="990" alt="known-host desktop app showing the host keys list" data-i18n-alt="hero.imageAlt">
           </figure>
         </div>
       </div>
@@ -74,61 +80,82 @@
     <section class="section features" id="features">
       <div class="wrap">
         <div class="section-head center">
-          <span class="eyebrow">Built for real homelab mess</span>
-          <h2>Everything you need. Nothing you don't.</h2>
-          <p>Stop hand-editing known_hosts and guess-deleting Host blocks. known-host keeps the details visible, the edits safe, and every change reversible.</p>
+          <span class="eyebrow" data-i18n="features.eyebrow">Built for real homelab mess</span>
+          <h2 data-i18n="features.title">Everything you need. Nothing you don't.</h2>
+          <p data-i18n="features.lead">Stop hand-editing known_hosts and guess-deleting Host blocks. known-host keeps the details visible, the edits safe, and every change reversible.</p>
         </div>
         <div class="feature-grid">
           <article class="feature">
             <div class="icon-box"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12 19 5"/><path d="M19 12a7 7 0 1 1-14 0 7 7 0 0 1 7-7"/><path d="M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0"/><path d="M12 12h.01"/></svg></div>
-            <h3>Live host-key checks</h3>
-            <p>Compare every visible entry with the key your server presents now. Changed keys and unreachable hosts are separated from working entries.</p>
+            <h3 data-i18n="features.live.title">Live host-key checks</h3>
+            <p data-i18n="features.live.body">Compare every visible entry with the key your server presents now. Changed keys and unreachable hosts are separated from working entries.</p>
           </article>
           <article class="feature">
             <div class="icon-box"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15.5" r="4"/><path d="m11 12.5 9-9"/><path d="m17 6.5 2 2"/><path d="m14 9.5 2 2"/></svg></div>
-            <h3>DHCP collision detection</h3>
-            <p>The same host key on several IPs is a reliable sign that DHCP moved a machine. Isolate those entries with one click.</p>
+            <h3 data-i18n="features.dhcp.title">DHCP collision detection</h3>
+            <p data-i18n="features.dhcp.body">The same host key on several IPs is a reliable sign that DHCP moved a machine. Isolate those entries with one click.</p>
           </article>
           <article class="feature">
             <div class="icon-box"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6.5A2.5 2.5 0 0 0 4 5.5v13A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V9z"/><path d="M14 3v6h6"/><path d="M8 13h8M8 17h5"/></svg></div>
-            <h3>SSH config editor</h3>
-            <p>Add, edit, and delete Host blocks with a live preview. Global options, comments, Include, and Match stay byte-for-byte untouched.</p>
+            <h3 data-i18n="features.config.title">SSH config editor</h3>
+            <p data-i18n="features.config.body">Add, edit, and delete Host blocks with a live preview. Global options, comments, Include, and Match stay byte-for-byte untouched.</p>
           </article>
           <article class="feature">
             <div class="icon-box"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h10a6 6 0 0 1 0 12H9"/><path d="M8.5 13.5 4 9l4.5-4.5"/></svg></div>
-            <h3>Backups and undo</h3>
-            <p>Every write creates a backup before it happens. Restore from the sidebar, undo immediately, and never lose a working config.</p>
+            <h3 data-i18n="features.backups.title">Backups and undo</h3>
+            <p data-i18n="features.backups.body">Every write creates a backup before it happens. Restore from the sidebar, undo immediately, and never lose a working config.</p>
           </article>
           <article class="feature">
             <div class="icon-box"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 19 6v5.6c0 4.4-2.9 7.4-7 9.4-4.1-2-7-5-7-9.4V6z"/><path d="m8.5 12 2.3 2.3 4.7-4.7"/></svg></div>
-            <h3>Local by design</h3>
-            <p>No cloud account, no telemetry, and no external browser. The internal server listens only on loopback, and the AppImage carries its own Chromium.</p>
+            <h3 data-i18n="features.local.title">Local by design</h3>
+            <p data-i18n="features.local.body">No cloud account, no telemetry, and no external browser. The internal server listens only on loopback, and the AppImage carries its own Chromium.</p>
           </article>
           <article class="feature">
             <div class="icon-box"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18"/></svg></div>
-            <h3>English and Arabic</h3>
-            <p>The interface ships in English by default and can switch to Arabic with RTL layout. All copy lives in external locale files.</p>
+            <h3 data-i18n="features.languages.title">English and Arabic</h3>
+            <p data-i18n="features.languages.body">The interface ships in English by default and can switch to Arabic with RTL layout. All copy lives in external locale files.</p>
           </article>
         </div>
+      </div>
+    </section>
+
+    <section class="section story" id="story">
+      <div class="wrap story-grid">
+        <div class="story-copy">
+          <span class="eyebrow" data-i18n="story.eyebrow">Why I built this</span>
+          <h2 data-i18n="story.title">A home lab, a DHCP lease, and one stubborn file.</h2>
+          <p data-i18n="story.p1">My home lab is a pile of experiments: servers, test boxes, and little devices I reach over SSH. Most of them are temporary. DHCP does not care. When a machine leaves, its old IP address is handed to the next machine that shows up.</p>
+          <p data-i18n="story.p2">Then SSH stops me with the classic warning: REMOTE HOST IDENTIFICATION HAS CHANGED. The fix is supposed to be simple—remove a line from known_hosts—but hunting for that line by hand in a text file gets old fast.</p>
+          <p data-i18n="story.p3">I work on a graphical desktop, so I wanted something visual and quick: see the host, understand the conflict, and remove the exact entry. I added an SSH config editor because editing that file by hand is no fun either. This is a personal project. If it saves you the same trouble, it is yours to use.</p>
+          <div class="signature">— <a href="https://github.com/balnaimi">balnaimi</a></div>
+        </div>
+        <aside class="incident" aria-label="The classic warning" data-i18n-aria-label="story.cardTitle">
+          <div class="incident-head"><span class="incident-dot"></span><span data-i18n="story.cardTitle">The classic warning</span></div>
+          <pre aria-hidden="true">@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+@    WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!     @
+@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+Offending key for IP in ~/.ssh/known_hosts:27</pre>
+          <p data-i18n="story.cardCaption">Every homelab has seen this wall of @ signs.</p>
+        </aside>
       </div>
     </section>
 
     <section class="section cleanup-section" id="cleanup">
       <div class="wrap split">
         <div class="split-copy">
-          <span class="eyebrow">known_hosts cleanup</span>
-          <h2>Delete dead keys <span style="color: var(--faint)">with context.</span></h2>
-          <p>Run a live check, then review changed keys and unreachable hosts separately. Nothing is deleted by the scan itself.</p>
+          <span class="eyebrow" data-i18n="cleanup.eyebrow">known_hosts cleanup</span>
+          <h2><span data-i18n="cleanup.titleA">Delete dead keys</span> <span style="color: var(--faint)" data-i18n="cleanup.titleB">with context.</span></h2>
+          <p data-i18n="cleanup.lead">Run a live check, then review changed keys and unreachable hosts separately. Nothing is deleted by the scan itself.</p>
           <ul class="checks">
-            <li>Changed keys are flagged for DHCP-style IP reuse.</li>
-            <li>No-response hosts get their own filter and a review step.</li>
-            <li>Hashed, invalid, and repeated-IP entries have dedicated filters.</li>
-            <li>Bulk-select only what is visible, then delete with a backup.</li>
+            <li data-i18n="cleanup.point1">Changed keys are flagged for DHCP-style IP reuse.</li>
+            <li data-i18n="cleanup.point2">No-response hosts get their own filter and a review step.</li>
+            <li data-i18n="cleanup.point3">Hashed, invalid, and repeated-IP entries have dedicated filters.</li>
+            <li data-i18n="cleanup.point4">Bulk-select only what is visible, then delete with a backup.</li>
           </ul>
-          <div class="caution"><strong>Careful:</strong> a switched-off server also looks unreachable. Review the list before deleting.</div>
+          <div class="caution"><strong data-i18n="cleanup.cautionStrong">Careful:</strong> <span data-i18n="cleanup.caution">a switched-off server also looks unreachable. Review the list before deleting.</span></div>
         </div>
         <figure class="shot-frame split-shot">
-          <img src="cleanup.png" width="1584" height="990" alt="known-host cleanup filter with no-response hosts selected">
+          <img src="cleanup.png" width="1584" height="990" alt="known-host cleanup filter with no-response hosts selected" data-i18n-alt="cleanup.imageAlt">
         </figure>
       </div>
     </section>
@@ -136,18 +163,18 @@
     <section class="section" id="config">
       <div class="wrap split reverse">
         <div class="split-copy">
-          <span class="eyebrow">SSH config</span>
-          <h2>Edit one block. Leave the rest alone.</h2>
-          <p>SSH config is easy to break with a manual edit. known-host rewrites exactly the Host block you choose and preserves everything around it.</p>
+          <span class="eyebrow" data-i18n="config.eyebrow">SSH config</span>
+          <h2 data-i18n="config.title">Edit one block. Leave the rest alone.</h2>
+          <p data-i18n="config.lead">SSH config is easy to break with a manual edit. known-host rewrites exactly the Host block you choose and preserves everything around it.</p>
           <ul class="checks">
-            <li>Live block preview before saving.</li>
-            <li>Extra options such as ProxyJump and ForwardAgent.</li>
-            <li>New hosts land before the first Host * or Match.</li>
-            <li>Include, Match, and global options are shown read-only.</li>
+            <li data-i18n="config.point1">Live block preview before saving.</li>
+            <li data-i18n="config.point2">Extra options such as ProxyJump and ForwardAgent.</li>
+            <li data-i18n="config.point3">New hosts land before the first Host * or Match.</li>
+            <li data-i18n="config.point4">Include, Match, and global options are shown read-only.</li>
           </ul>
         </div>
         <figure class="shot-frame split-shot">
-          <img src="config.png" width="1584" height="990" alt="known-host SSH configuration view">
+          <img src="config.png" width="1584" height="990" alt="known-host SSH configuration view" data-i18n-alt="config.imageAlt">
         </figure>
       </div>
     </section>
@@ -155,18 +182,18 @@
     <section class="section themes">
       <div class="wrap">
         <div class="section-head center">
-          <span class="eyebrow">Desktop, not another tab</span>
-          <h2>One window. Two moods.</h2>
-          <p>A custom titlebar, sidebar navigation, and a focused interface built for Linux desktops. Pick dark or light mode without restarting.</p>
+          <span class="eyebrow" data-i18n="themes.eyebrow">Desktop, not another tab</span>
+          <h2 data-i18n="themes.title">One window. Two moods.</h2>
+          <p data-i18n="themes.lead">A custom titlebar, sidebar navigation, and a focused interface built for Linux desktops. Pick dark or light mode without restarting.</p>
         </div>
         <div class="theme-grid">
           <figure class="theme-card">
-            <img src="desktop.png" width="1584" height="990" alt="known-host dark theme">
-            <figcaption>Dark theme</figcaption>
+            <img src="desktop.png" width="1584" height="990" alt="known-host dark theme" data-i18n-alt="themes.darkAlt">
+            <figcaption data-i18n="themes.dark">Dark theme</figcaption>
           </figure>
           <figure class="theme-card">
-            <img src="desktop-light.png" width="1584" height="990" alt="known-host light theme">
-            <figcaption>Light theme</figcaption>
+            <img src="desktop-light.png" width="1584" height="990" alt="known-host light theme" data-i18n-alt="themes.lightAlt">
+            <figcaption data-i18n="themes.light">Light theme</figcaption>
           </figure>
         </div>
       </div>
@@ -175,16 +202,16 @@
     <section class="section install" id="install">
       <div class="wrap install-grid">
         <div>
-          <span class="eyebrow">Install</span>
-          <h2>No Node. No browser. Just an AppImage.</h2>
-          <p>Download the latest release, make it executable, and run it. The AppImage bundles Electron 44, Chromium, and Node. A second launch focuses the existing window, and closing it stops the local server.</p>
-          <p>On systems without FUSE, run it with <code>APPIMAGE_EXTRACT_AND_RUN=1</code>. The app targets Node.js 22.12+ only when building from source.</p>
+          <span class="eyebrow" data-i18n="install.eyebrow">Install</span>
+          <h2 data-i18n="install.title">No Node. No browser. Just an AppImage.</h2>
+          <p data-i18n="install.p1">Download the latest release, make it executable, and run it. The AppImage bundles Electron 44, Chromium, and Node. A second launch focuses the existing window, and closing it stops the local server.</p>
+          <p><span data-i18n="install.p2a">On systems without FUSE, run it with</span> <code>APPIMAGE_EXTRACT_AND_RUN=1</code><span data-i18n="install.p2b">. The app targets Node.js 22.12+ only when building from source.</span></p>
           <div class="hero-actions">
-            <a class="button primary" href="https://github.com/balnaimi/known-host/releases/latest">Download latest release</a>
-            <a class="button ghost" href="https://github.com/balnaimi/known-host#readme">Read the docs</a>
+            <a class="button primary" href="https://github.com/balnaimi/known-host/releases/latest" data-i18n="install.download">Download latest release</a>
+            <a class="button ghost" href="https://github.com/balnaimi/known-host#readme" data-i18n="install.docs">Read the docs</a>
           </div>
         </div>
-        <div class="terminal" role="group" aria-label="Install commands">
+        <div class="terminal" role="group" aria-label="Install commands" data-i18n-aria-label="install.terminalAria">
           <div class="terminal-top" aria-hidden="true"><i></i><i></i><i></i></div>
           <pre><span class="comment"># Download the latest AppImage from Releases</span>
 <span class="prompt">$</span> chmod +x known-host-1.4.0-x86_64.AppImage
@@ -199,14 +226,14 @@
     <section class="local">
       <div class="wrap">
         <div class="section-head">
-          <span class="eyebrow">Under the hood</span>
-          <h2>Small codebase. Standard tools.</h2>
+          <span class="eyebrow" data-i18n="hood.eyebrow">Under the hood</span>
+          <h2 data-i18n="hood.title">Small codebase. Standard tools.</h2>
         </div>
         <div class="local-grid">
-          <div class="local-card"><strong>Zero runtime deps</strong><span>Server and UI use Node built-ins only.</span></div>
-          <div class="local-card"><strong>39 tests</strong><span>Parsing, backups, CRLF, hashes, localization.</span></div>
-          <div class="local-card"><strong>MIT licensed</strong><span>Use, modify, and share freely.</span></div>
-          <div class="local-card"><strong>GitHub Actions</strong><span>Tests on every push; AppImage on every tag.</span></div>
+          <div class="local-card"><strong data-i18n="hood.zero.label">Zero runtime deps</strong><span data-i18n="hood.zero.body">Server and UI use Node built-ins only.</span></div>
+          <div class="local-card"><strong data-i18n="hood.tests.label">Automated tests</strong><span data-i18n="hood.tests.body">Parsing, backups, CRLF, hashes, localization.</span></div>
+          <div class="local-card"><strong data-i18n="hood.license.label">MIT licensed</strong><span data-i18n="hood.license.body">Use, modify, and share freely.</span></div>
+          <div class="local-card"><strong data-i18n="hood.actions.label">GitHub Actions</strong><span data-i18n="hood.actions.body">Tests on every push; AppImage on every tag.</span></div>
         </div>
       </div>
     </section>
@@ -214,14 +241,15 @@
 
   <footer>
     <div class="wrap footer-inner">
-      <span>known-host — a local-first SSH workspace.</span>
+      <span data-i18n="footer.tagline">known-host — a local-first SSH workspace.</span>
       <div class="footer-links">
-        <a href="https://github.com/balnaimi/known-host">Source</a>
-        <a href="https://github.com/balnaimi/known-host/releases">Releases</a>
-        <a href="https://github.com/balnaimi/known-host/blob/main/LICENSE">MIT license</a>
-        <a href="https://github.com/balnaimi/known-host/issues">Issues</a>
+        <a href="https://github.com/balnaimi/known-host" data-i18n="footer.source">Source</a>
+        <a href="https://github.com/balnaimi/known-host/releases" data-i18n="footer.releases">Releases</a>
+        <a href="https://github.com/balnaimi/known-host/blob/main/LICENSE" data-i18n="footer.license">MIT license</a>
+        <a href="https://github.com/balnaimi/known-host/issues" data-i18n="footer.issues">Issues</a>
       </div>
     </div>
   </footer>
+  <script src="site.js" defer></script>
 </body>
 </html>

@@ -63,7 +63,7 @@ test('interface defaults to English and left-to-right', async () => {
 test('Arabic text lives only in the Arabic locale file', async () => {
   const arabic = /[\u0600-\u06FF]/;
   const extensions = new Set(['.js', '.mjs', '.cjs', '.json', '.md', '.html', '.css', '.sh', '.yml', '.yaml', '.desktop', '.txt']);
-  const skipDirs = new Set(['.git', 'node_modules', '.cache', '.appdir', 'dist', 'docs']);
+  const skipDirs = new Set(['.git', 'node_modules', '.cache', '.appdir', 'dist']);
   const skipFiles = new Set(['public/locales/ar.json', 'package-lock.json']);
   const hits = [];
 

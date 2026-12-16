@@ -3,8 +3,9 @@
 [![Tests](https://github.com/balnaimi/known-host/actions/workflows/ci.yml/badge.svg)](https://github.com/balnaimi/known-host/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/balnaimi/known-host)](https://github.com/balnaimi/known-host/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Website](https://img.shields.io/badge/website-live-4f8ff7)](https://balnaimi.github.io/known-host/)
 
-A native Electron desktop app for the two parts of SSH that collect stale state:
+A native Electron desktop app for the two parts of SSH that collect stale state. Project website: [balnaimi.github.io/known-host](https://balnaimi.github.io/known-host/).
 
 - **`~/.ssh/known_hosts`** — search, verify live host keys, explain duplicate IPs, and remove stale entries.
 - **`~/.ssh/config`** — browse, add, edit, and delete `Host` blocks with a live preview.
@@ -248,7 +249,7 @@ public/theme-init.js    Theme and language direction before first paint
 packaging/              AppRun, desktop entry, and icon
 build-appimage.sh       Electron AppImage build and checksum
 test/                   node:test suites
-docs/                   Screenshots for this README
+docs/                   Screenshots for this README and the GitHub Pages site
 .github/workflows/      Tests and Release workflows
 ```
 

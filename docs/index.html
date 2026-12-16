@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SSH Manager — a safer workspace for known_hosts and SSH config</title>
+  <title>known-host — a safer workspace for known_hosts and SSH config</title>
   <meta name="description" content="A native desktop app for cleaning up known_hosts, detecting DHCP key changes, and editing SSH config safely.">
   <meta name="theme-color" content="#070c14">
-  <meta property="og:title" content="SSH Manager">
+  <meta property="og:title" content="known-host">
   <meta property="og:description" content="Clean up your SSH clutter with live host-key checks, safe config edits, and automatic backups.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://balnaimi.github.io/known-host/">
@@ -22,7 +22,7 @@
     <div class="wrap header-inner">
       <a class="brand" href="./">
         <img src="icon.png" alt="">
-        <span>SSH Manager</span>
+        <span>known-host</span>
       </a>
       <nav class="nav" aria-label="Main navigation">
         <a href="#features">Features</a>
@@ -65,7 +65,7 @@
         </div>
         <div class="hero-shot">
           <figure class="shot-frame">
-            <img src="desktop.png" width="1584" height="990" alt="SSH Manager desktop app showing the host keys list">
+            <img src="desktop.png" width="1584" height="990" alt="known-host desktop app showing the host keys list">
           </figure>
         </div>
       </div>
@@ -76,7 +76,7 @@
         <div class="section-head center">
           <span class="eyebrow">Built for real homelab mess</span>
           <h2>Everything you need. Nothing you don't.</h2>
-          <p>Stop hand-editing known_hosts and guess-deleting Host blocks. SSH Manager keeps the details visible, the edits safe, and every change reversible.</p>
+          <p>Stop hand-editing known_hosts and guess-deleting Host blocks. known-host keeps the details visible, the edits safe, and every change reversible.</p>
         </div>
         <div class="feature-grid">
           <article class="feature">
@@ -128,7 +128,7 @@
           <div class="caution"><strong>Careful:</strong> a switched-off server also looks unreachable. Review the list before deleting.</div>
         </div>
         <figure class="shot-frame split-shot">
-          <img src="cleanup.png" width="1584" height="990" alt="SSH Manager cleanup filter with no-response hosts selected">
+          <img src="cleanup.png" width="1584" height="990" alt="known-host cleanup filter with no-response hosts selected">
         </figure>
       </div>
     </section>
@@ -138,7 +138,7 @@
         <div class="split-copy">
           <span class="eyebrow">SSH config</span>
           <h2>Edit one block. Leave the rest alone.</h2>
-          <p>SSH config is easy to break with a manual edit. SSH Manager rewrites exactly the Host block you choose and preserves everything around it.</p>
+          <p>SSH config is easy to break with a manual edit. known-host rewrites exactly the Host block you choose and preserves everything around it.</p>
           <ul class="checks">
             <li>Live block preview before saving.</li>
             <li>Extra options such as ProxyJump and ForwardAgent.</li>
@@ -147,7 +147,7 @@
           </ul>
         </div>
         <figure class="shot-frame split-shot">
-          <img src="config.png" width="1584" height="990" alt="SSH Manager SSH configuration view">
+          <img src="config.png" width="1584" height="990" alt="known-host SSH configuration view">
         </figure>
       </div>
     </section>
@@ -161,11 +161,11 @@
         </div>
         <div class="theme-grid">
           <figure class="theme-card">
-            <img src="desktop.png" width="1584" height="990" alt="SSH Manager dark theme">
+            <img src="desktop.png" width="1584" height="990" alt="known-host dark theme">
             <figcaption>Dark theme</figcaption>
           </figure>
           <figure class="theme-card">
-            <img src="desktop-light.png" width="1584" height="990" alt="SSH Manager light theme">
+            <img src="desktop-light.png" width="1584" height="990" alt="known-host light theme">
             <figcaption>Light theme</figcaption>
           </figure>
         </div>
@@ -187,11 +187,11 @@
         <div class="terminal" role="group" aria-label="Install commands">
           <div class="terminal-top" aria-hidden="true"><i></i><i></i><i></i></div>
           <pre><span class="comment"># Download the latest AppImage from Releases</span>
-<span class="prompt">$</span> chmod +x SSH-Manager-1.3.0-x86_64.AppImage
-<span class="prompt">$</span> ./SSH-Manager-1.3.0-x86_64.AppImage
+<span class="prompt">$</span> chmod +x known-host-1.4.0-x86_64.AppImage
+<span class="prompt">$</span> ./known-host-1.4.0-x86_64.AppImage
 
 <span class="comment"># No FUSE available?</span>
-<span class="prompt">$</span> APPIMAGE_EXTRACT_AND_RUN=1 ./SSH-Manager-1.3.0-x86_64.AppImage</pre>
+<span class="prompt">$</span> APPIMAGE_EXTRACT_AND_RUN=1 ./known-host-1.4.0-x86_64.AppImage</pre>
         </div>
       </div>
     </section>
@@ -214,7 +214,7 @@
 
   <footer>
     <div class="wrap footer-inner">
-      <span>SSH Manager — a local-first SSH workspace.</span>
+      <span>known-host — a local-first SSH workspace.</span>
       <div class="footer-links">
         <a href="https://github.com/balnaimi/known-host">Source</a>
         <a href="https://github.com/balnaimi/known-host/releases">Releases</a>

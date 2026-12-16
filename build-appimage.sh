@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# Build a self-contained Electron AppImage for SSH Manager.
+# Build a self-contained Electron AppImage for known-host.
 # Usage: ELECTRON_DIST=/path/to/electron/dist ./build-appimage.sh
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 
 ROOT="$(pwd)"
 VERSION="$(node -p "require('./package.json').version")"
-OUT="$ROOT/dist/SSH-Manager-${VERSION}-x86_64.AppImage"
+OUT="$ROOT/dist/known-host-${VERSION}-x86_64.AppImage"
 APPDIR="$ROOT/.appdir"
-APP_NAME="ssh-manager"
+APP_NAME="known-host"
 ELECTRON_DIST="${ELECTRON_DIST:-$ROOT/node_modules/electron/dist}"
 TOOL="${APPIMAGETOOL:-$ROOT/.cache/appimagetool-x86_64.AppImage}"
-ICON="$ROOT/packaging/ssh-manager.png"
+ICON="$ROOT/packaging/known-host.png"
 
 say() { printf '\033[1;36m▸ %s\033[0m\n' "$*"; }
 die() { printf 'Error: %s\n' "$*" >&2; exit 1; }
@@ -19,7 +19,7 @@ die() { printf 'Error: %s\n' "$*" >&2; exit 1; }
 [ -x "$ELECTRON_DIST/electron" ] || die "Electron not found at $ELECTRON_DIST/electron. Run 'npm install' or set ELECTRON_DIST."
 [ -f "$ICON" ] || die "Icon missing: $ICON"
 for f in package.json server.mjs electron/main.cjs electron/preload.cjs electron/icon.png \
-         packaging/AppRun packaging/ssh-manager.desktop; do
+         packaging/AppRun packaging/known-host.desktop; do
   [ -f "$f" ] || die "Missing $f"
 done
 
@@ -41,7 +41,7 @@ if [ -d "$APP_DIR/locales" ]; then
   find "$APP_DIR/locales" -type f ! -name 'ar.pak' ! -name 'en-US.pak' -delete
 fi
 
-say "Copying SSH Manager"
+say "Copying known-host"
 APP_ROOT="$APP_DIR/resources/app"
 mkdir -p "$APP_ROOT"
 cp package.json server.mjs "$APP_ROOT/"
@@ -50,8 +50,8 @@ cp -R electron lib public "$APP_ROOT/"
 say "Writing AppRun, desktop entry and icons"
 cp packaging/AppRun "$APPDIR/AppRun"
 chmod 755 "$APPDIR/AppRun"
-cp packaging/ssh-manager.desktop "$APPDIR/$APP_NAME.desktop"
-cp packaging/ssh-manager.desktop "$APPDIR/usr/share/applications/$APP_NAME.desktop"
+cp packaging/known-host.desktop "$APPDIR/$APP_NAME.desktop"
+cp packaging/known-host.desktop "$APPDIR/usr/share/applications/$APP_NAME.desktop"
 cp "$ICON" "$APPDIR/$APP_NAME.png"
 cp "$ICON" "$APPDIR/.DirIcon"
 cp "$ICON" "$APPDIR/usr/share/icons/hicolor/512x512/apps/$APP_NAME.png"

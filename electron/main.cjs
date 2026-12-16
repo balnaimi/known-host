@@ -5,24 +5,30 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
-const APP_NAME = 'SSH Manager';
+const APP_NAME = 'known-host';
 const ROOT = path.join(__dirname, '..');
-const DEBUG = process.env.SSH_MANAGER_DEBUG === '1';
+const DEBUG = process.env.KNOWN_HOST_DEBUG === '1';
 const ICON = path.join(__dirname, 'icon.png');
 
 app.setName(APP_NAME);
-app.setDesktopName('ssh-manager.desktop');
+app.setDesktopName('known-host.desktop');
 // Independent settings/localStorage folder, independent of the browser build.
-const userDataDir = path.join(app.getPath('appData'), 'ssh-manager');
+// Migrate the previous ssh-manager folder name once, preserving UI preferences.
+const appDataDir = app.getPath('appData');
+const userDataDir = path.join(appDataDir, 'known-host');
+const legacyUserDataDir = path.join(appDataDir, 'ssh-manager');
 try {
+  if (!fs.existsSync(userDataDir) && fs.existsSync(legacyUserDataDir)) {
+    fs.renameSync(legacyUserDataDir, userDataDir);
+  }
   fs.mkdirSync(userDataDir, { recursive: true });
   app.setPath('userData', userDataDir);
 } catch {
   /* fall back to Electron's default userData location */
 }
-app.commandLine.appendSwitch('class', 'ssh-manager');
+app.commandLine.appendSwitch('class', 'known-host');
 if (DEBUG) {
-  app.commandLine.appendSwitch('remote-debugging-port', process.env.SSH_MANAGER_DEBUG_PORT || '9222');
+  app.commandLine.appendSwitch('remote-debugging-port', process.env.KNOWN_HOST_DEBUG_PORT || '9222');
 }
 
 let mainWindow = null;

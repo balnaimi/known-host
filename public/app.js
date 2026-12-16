@@ -672,7 +672,7 @@ function renderFrame() {
   dom.navHostsCount.textContent = S.data ? fmt(S.data.stats.servers) : '—';
   dom.navConfigCount.textContent = S.config ? fmt(S.config.stats.hosts) : '—';
   const state = activeState();
-  dom.versionLabel.textContent = state && state.meta && state.meta.version ? `v${state.meta.version}` : 'v1.3.0';
+  dom.versionLabel.textContent = state && state.meta && state.meta.version ? `v${state.meta.version}` : 'v1.4.0';
 
   updateThemeButton();
   updateWindowLabels();
@@ -681,7 +681,7 @@ function renderFrame() {
 
 function updateDocumentTitle() {
   const label = t(S.view === 'config' ? 'view.config.title' : 'view.hosts.title');
-  document.title = `SSH Manager — ${label}`;
+  document.title = `${t('app.title')} — ${label}`;
 }
 
 function updateFileChip() {

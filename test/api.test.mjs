@@ -353,7 +353,7 @@ test('API: ping identifies the app and shutdown is opt-in', async (t) => {
   const { json } = await setup(t);
   const ping = await json('/api/ping');
   assert.equal(ping.response.status, 200);
-  assert.equal(ping.body.app, 'known-host-manager');
+  assert.equal(ping.body.app, 'known-host');
   assert.ok(ping.body.version);
   assert.equal(ping.body.canQuit, false);
 
@@ -373,7 +373,7 @@ test('API: AppImage mode exposes canQuit', async (t) => {
   assert.equal(config.body.meta.canQuit, true);
   const ping = await json('/api/ping');
   assert.equal(ping.body.canQuit, true);
-  assert.equal(ping.body.app, 'known-host-manager');
+  assert.equal(ping.body.app, 'known-host');
   // Do not call /api/shutdown here: it terminates the test process by design.
   assert.ok(app);
 });

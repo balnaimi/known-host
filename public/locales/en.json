@@ -1,6 +1,6 @@
 {
-  "app.title": "SSH Manager",
-  "app.configTitle": "SSH Manager — SSH config",
+  "app.title": "known-host",
+  "app.configTitle": "known-host — SSH config",
   "brand.title": "<span class=\"mono grad\">known_hosts</span> manager",
   "tagline": "Clean known_hosts and manage your SSH hosts — all local.",
   "view.hosts": "known_hosts",

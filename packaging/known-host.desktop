@@ -1,12 +1,12 @@
 [Desktop Entry]
 Type=Application
-Name=SSH Manager
+Name=known-host
 GenericName=SSH workspace
 Comment=Manage known_hosts and SSH config in a native desktop window
-Exec=ssh-manager
-Icon=ssh-manager
+Exec=known-host
+Icon=known-host
 Terminal=false
 Categories=Network;
 Keywords=ssh;known_hosts;host keys;config;openssh;homelab;
 StartupNotify=true
-StartupWMClass=ssh-manager
+StartupWMClass=known-host

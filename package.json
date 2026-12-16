@@ -1,9 +1,9 @@
 {
-  "name": "known-host-manager",
-  "version": "1.3.0",
+  "name": "known-host",
+  "version": "1.4.0",
   "private": true,
   "type": "module",
-  "description": "Desktop SSH workspace: clean known_hosts, manage SSH config, host key checks",
+  "description": "known-host — native desktop app for known_hosts and SSH config",
   "engines": {
     "node": ">=22.12.0"
   },
@@ -14,7 +14,7 @@
     "build:appimage": "./build-appimage.sh",
     "test": "node --test test/*.test.mjs"
   },
-  "productName": "SSH Manager",
+  "productName": "known-host",
   "main": "electron/main.cjs",
   "devDependencies": {
     "electron": "44.0.0"

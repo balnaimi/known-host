@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * known-host-manager — a local web UI for ~/.ssh/known_hosts and ~/.ssh/config
+ * known-host — a local web UI for ~/.ssh/known_hosts and ~/.ssh/config
  *
  *   node server.mjs                 # http://127.0.0.1:4599
  *   KH_PORT=8080 node server.mjs
@@ -30,7 +30,7 @@ import { FileStore } from './lib/store.mjs';
 import { isScannableHost, keyscanAvailable, scanHosts } from './lib/scan.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
-const VERSION = '1.3.0';
+const VERSION = '1.4.0';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -513,7 +513,7 @@ export async function startServer(options = {}) {
       if (req.method === 'GET' && pathname === '/api/ping') {
         sendJson(res, 200, {
           ok: true,
-          app: 'known-host-manager',
+          app: 'known-host',
           version: VERSION,
           canQuit: Boolean(cfg.allowShutdown),
         });
@@ -648,7 +648,7 @@ async function main() {
     if (error.code === 'EADDRINUSE') {
       console.error(`\n  ✖ Port ${cfg.port} is already in use. Try: KH_PORT=${cfg.port + 1} node server.mjs\n`);
     } else {
-      console.error('\n  ✖ Could not start known-host-manager:', error.message, '\n');
+      console.error('\n  ✖ Could not start known-host:', error.message, '\n');
     }
     process.exitCode = 1;
     return;
@@ -668,7 +668,7 @@ async function main() {
   const writable = await app.store.writable().catch(() => false);
 
   console.log('');
-  console.log('  known-host-manager');
+  console.log('  known-host');
   console.log(`  ➜  ${app.url}`);
   console.log(`  known    ${cfg.file}`);
   console.log(`  config   ${cfg.configFile}`);

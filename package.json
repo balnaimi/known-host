@@ -3,10 +3,13 @@
   "version": "1.4.0",
   "private": true,
   "type": "module",
-  "description": "known-host — native desktop app for known_hosts and SSH config",
+  "description": "known-host — Linux-only native desktop app for known_hosts and SSH config",
   "engines": {
     "node": ">=22.12.0"
   },
+  "os": [
+    "linux"
+  ],
   "scripts": {
     "postinstall": "install-electron",
     "start": "node server.mjs",

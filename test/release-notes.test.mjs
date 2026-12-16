@@ -19,6 +19,7 @@ test('the current package version has a CHANGELOG.md section', async () => {
 
 test('release notes for 1.4.0 include the rename and comparison link', async () => {
   const notes = extractReleaseNotes(await changelog(), '1.4.0');
+  assert.match(notes, /Platform:\*\* Linux x86_64 only/);
   assert.match(notes, /Renamed the application from SSH Manager to known-host/);
   assert.match(notes, /migrated automatically/);
   assert.match(notes, /compare\/v1\.3\.0\.\.\.v1\.4\.0/);

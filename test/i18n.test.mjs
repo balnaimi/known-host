@@ -107,6 +107,24 @@ test('landing page image styles preserve the screenshots aspect ratio', async ()
   assert.match(css, /img\s*\{\s*max-width:\s*100%;\s*height:\s*auto;\s*display:\s*block;\s*\}/);
 });
 
+test('download actions and docs make Linux-only support explicit', async () => {
+  const { en, ar, html, css } = await siteLocales();
+  assert.match(html, /class="download-label download-label-long" data-i18n="nav\.download"/);
+  assert.match(html, /class="download-label download-label-short" data-i18n="nav\.downloadShort"/);
+  assert.match(html, /data-i18n="hero\.platformNote"/);
+  assert.match(html, /data-i18n="install\.platformNote"/);
+  for (const key of ['nav.download', 'nav.downloadShort', 'hero.download', 'hero.platformNote', 'install.download', 'install.platformNote', 'footer.tagline']) {
+    assert.match(en[key], /Linux/, key);
+    assert.match(ar[key], /\u0644\u064a\u0646\u0643\u0633/, key);
+  }
+  assert.match(css, /@media \(max-width: 480px\)[\s\S]*download-label-long/);
+  const readme = await read('README.md');
+  assert.match(readme, /Linux-only native Electron desktop app/);
+  assert.match(readme, /Download and run \(Linux x86_64\)/);
+  assert.match(readme, /There are no Windows or macOS builds/);
+  assert.match(readme, /platform-Linux%20only/);
+});
+
 test('landing page screenshots have English and Arabic variants', async () => {
   const { html, js } = await siteLocales();
   const pairs = [...html.matchAll(/<img\b[^>]*\bdata-src-en="([^"]+)"[^>]*\bdata-src-ar="([^"]+)"/g)];

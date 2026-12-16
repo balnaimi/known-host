@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>known-host — a safer workspace for known_hosts and SSH config</title>
-  <meta name="description" content="A native desktop app for cleaning up known_hosts, detecting DHCP key changes, and editing SSH config safely." data-i18n-content="meta.description">
+  <title>known-host — a Linux-only workspace for known_hosts and SSH config</title>
+  <meta name="description" content="A Linux-only native desktop app for cleaning up known_hosts, detecting DHCP key changes, and editing SSH config safely." data-i18n-content="meta.description">
   <meta name="theme-color" content="#070c14">
   <meta property="og:title" content="known-host">
-  <meta property="og:description" content="Clean up your SSH clutter with live host-key checks, safe config edits, and automatic backups.">
+  <meta property="og:description" content="Clean up SSH clutter on Linux with live host-key checks, safe config edits, and automatic backups.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://balnaimi.github.io/known-host/">
   <meta property="og:image" content="https://balnaimi.github.io/known-host/desktop.png">
@@ -38,7 +38,8 @@
         <option value="ar" data-i18n="lang.arabic">Arabic</option>
       </select>
       <a class="button primary small" href="https://github.com/balnaimi/known-host/releases/latest">
-        <span data-i18n="nav.download">Download</span>
+        <span class="download-label download-label-long" data-i18n="nav.download">Download for Linux</span>
+        <span class="download-label download-label-short" data-i18n="nav.downloadShort">Linux</span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg>
       </a>
     </div>
@@ -50,10 +51,10 @@
         <div class="hero-copy">
           <span class="eyebrow"><span class="dot"></span> <span data-i18n="hero.eyebrow">Local-first SSH workspace</span></span>
           <h1><span data-i18n="hero.titleA">Clean up your</span> <span class="gradient" data-i18n="hero.titleB">SSH clutter.</span></h1>
-          <p data-i18n="hero.lead">A native desktop app for the two SSH files that collect stale state. Review host keys with live checks, find DHCP collisions, edit SSH config safely, and keep automatic backups for every change.</p>
+          <p data-i18n="hero.lead">A Linux-only native desktop app for the two SSH files that collect stale state. Review host keys with live checks, find DHCP collisions, edit SSH config safely, and keep automatic backups for every change.</p>
           <div class="hero-actions">
             <a class="button primary" href="https://github.com/balnaimi/known-host/releases/latest">
-              <span data-i18n="hero.download">Download AppImage</span>
+              <span data-i18n="hero.download">Download for Linux</span>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg>
             </a>
             <a class="button ghost" href="https://github.com/balnaimi/known-host">
@@ -61,8 +62,9 @@
               <span data-i18n="hero.source">View source</span>
             </a>
           </div>
+          <p class="platform-note" data-i18n="hero.platformNote">Linux only — x86_64 AppImage. There are no Windows or macOS builds.</p>
           <ul class="hero-meta">
-            <li data-i18n="hero.meta.linux">Linux x86_64</li>
+            <li data-i18n="hero.meta.linux">Linux x86_64 only</li>
             <li data-i18n="hero.meta.appimage">AppImage</li>
             <li data-i18n="hero.meta.electron">Electron 44</li>
             <li data-i18n="hero.meta.mit">MIT license</li>
@@ -203,17 +205,18 @@ Offending key for IP in ~/.ssh/known_hosts:27</pre>
       <div class="wrap install-grid">
         <div>
           <span class="eyebrow" data-i18n="install.eyebrow">Install</span>
-          <h2 data-i18n="install.title">No Node. No browser. Just an AppImage.</h2>
+          <h2 data-i18n="install.title">No Node. No browser. Just a Linux AppImage.</h2>
           <p data-i18n="install.p1">Download the latest release, make it executable, and run it. The AppImage bundles Electron 44, Chromium, and Node. A second launch focuses the existing window, and closing it stops the local server.</p>
           <p><span data-i18n="install.p2a">On systems without FUSE, run it with</span> <code>APPIMAGE_EXTRACT_AND_RUN=1</code><span data-i18n="install.p2b">. The app targets Node.js 22.12+ only when building from source.</span></p>
+          <p class="platform-note" data-i18n="install.platformNote">Platform: x86_64 Linux with FUSE 2. Windows and macOS are not supported.</p>
           <div class="hero-actions">
-            <a class="button primary" href="https://github.com/balnaimi/known-host/releases/latest" data-i18n="install.download">Download latest release</a>
+            <a class="button primary" href="https://github.com/balnaimi/known-host/releases/latest" data-i18n="install.download">Download latest release for Linux</a>
             <a class="button ghost" href="https://github.com/balnaimi/known-host#readme" data-i18n="install.docs">Read the docs</a>
           </div>
         </div>
         <div class="terminal" role="group" aria-label="Install commands" data-i18n-aria-label="install.terminalAria">
           <div class="terminal-top" aria-hidden="true"><i></i><i></i><i></i></div>
-          <pre><span class="comment"># Download the latest AppImage from Releases</span>
+          <pre><span class="comment"># Download the latest Linux AppImage from Releases</span>
 <span class="prompt">$</span> chmod +x known-host-1.4.0-x86_64.AppImage
 <span class="prompt">$</span> ./known-host-1.4.0-x86_64.AppImage
 
@@ -241,7 +244,7 @@ Offending key for IP in ~/.ssh/known_hosts:27</pre>
 
   <footer>
     <div class="wrap footer-inner">
-      <span data-i18n="footer.tagline">known-host — a local-first SSH workspace.</span>
+      <span data-i18n="footer.tagline">known-host — a local-first SSH workspace for Linux.</span>
       <div class="footer-links">
         <a href="https://github.com/balnaimi/known-host" data-i18n="footer.source">Source</a>
         <a href="https://github.com/balnaimi/known-host/releases" data-i18n="footer.releases">Releases</a>

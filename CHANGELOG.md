@@ -15,6 +15,7 @@ All notable changes to known-host are documented here. Versions follow Semantic 
 
 - The website swaps every app screenshot when the selected language changes.
 - Automated checks now cover website locale parity, markup keys, image pairs, and aspect-ratio-safe image styling.
+- Linux-only platform support is now explicit in the README, website download buttons and platform notes, release notes, and repository metadata.
 
 ### Fixed
 

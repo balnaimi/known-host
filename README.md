@@ -3,10 +3,11 @@
 [![Tests](https://github.com/balnaimi/known-host/actions/workflows/ci.yml/badge.svg)](https://github.com/balnaimi/known-host/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/balnaimi/known-host)](https://github.com/balnaimi/known-host/releases/latest)
 [![Changelog](https://img.shields.io/badge/changelog-view-4f8ff7)](CHANGELOG.md)
+[![Platform](https://img.shields.io/badge/platform-Linux%20only-f5b942)](#download-and-run-linux-x86_64)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Website](https://img.shields.io/badge/website-live-4f8ff7)](https://balnaimi.github.io/known-host/)
 
-A native Electron desktop app for the two parts of SSH that collect stale state. Project website: [balnaimi.github.io/known-host](https://balnaimi.github.io/known-host/).
+A Linux-only native Electron desktop app for the two parts of SSH that collect stale state. Project website: [balnaimi.github.io/known-host](https://balnaimi.github.io/known-host/).
 
 - **`~/.ssh/known_hosts`** — search, verify live host keys, explain duplicate IPs, and remove stale entries.
 - **`~/.ssh/config`** — browse, add, edit, and delete `Host` blocks with a live preview.
@@ -15,11 +16,13 @@ A native Electron desktop app for the two parts of SSH that collect stale state.
 
 It is built for a common homelab problem: a server gets an old DHCP address, so the next SSH connection reports `REMOTE HOST IDENTIFICATION HAS CHANGED`, or you end up wiping the entire file.
 
+> **Platform:** known-host currently runs on **Linux only** (x86_64). There are no Windows or macOS builds.
+
 ![known-host](docs/desktop.png)
 
-## Download and run
+## Download and run (Linux x86_64)
 
-The ready-to-use AppImage is published on the [Releases page](https://github.com/balnaimi/known-host/releases/latest). It is not committed to Git because the single-file Electron bundle is about 108 MB, above GitHub's 100 MB file limit.
+The ready-to-use Linux AppImage is published on the [Releases page](https://github.com/balnaimi/known-host/releases/latest). It is Linux-only and it is not committed to Git because the single-file Electron bundle is about 108 MB, above GitHub's 100 MB file limit.
 
 ```bash
 chmod +x known-host-1.4.0-x86_64.AppImage

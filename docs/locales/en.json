@@ -81,6 +81,7 @@
   "install.p2a": "On systems without FUSE, run it with",
   "install.p2b": ". The app targets Node.js 22.12+ only when building from source.",
   "install.platformNote": "Platform: x86_64 Linux with FUSE 2. Windows and macOS are not supported.",
+  "install.updateNote": "Updates are checked against GitHub Releases once at launch, and you can check again from the sidebar at any time. The app never installs an update by itself.",
   "install.download": "Download latest release for Linux",
   "install.docs": "Read the docs",
   "install.terminalAria": "Install commands",

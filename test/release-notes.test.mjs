@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { extractReleaseNotes } from '../lib/release-notes.mjs';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+async function changelog() {
+  return fs.readFile(path.join(root, 'CHANGELOG.md'), 'utf8');
+}
+
+test('the current package version has a CHANGELOG.md section', async () => {
+  const pkg = JSON.parse(await fs.readFile(path.join(root, 'package.json'), 'utf8'));
+  const text = await changelog();
+  assert.match(text, new RegExp(`^## \\[${pkg.version.replaceAll('.', '\\.')}\\]`, 'm'));
+});
+
+test('release notes for 1.4.0 include the rename and comparison link', async () => {
+  const notes = extractReleaseNotes(await changelog(), '1.4.0');
+  assert.match(notes, /Renamed the application from SSH Manager to known-host/);
+  assert.match(notes, /migrated automatically/);
+  assert.match(notes, /compare\/v1\.3\.0\.\.\.v1\.4\.0/);
+  assert.doesNotMatch(notes, /^## /m);
+});
+
+test('release notes for the initial 1.3.0 release use the commit history link', async () => {
+  const notes = extractReleaseNotes(await changelog(), '1.3.0');
+  assert.match(notes, /Initial public release/);
+  assert.match(notes, /commits\/v1\.3\.0/);
+  assert.match(notes, /known_hosts browser/);
+});
+
+test('release note extraction rejects an undocumented version', async () => {
+  assert.throws(() => extractReleaseNotes('# Changelog\n', '9.9.9'), /CHANGELOG\.md has no release notes/);
+});

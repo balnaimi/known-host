@@ -1,0 +1,47 @@
+# Changelog
+
+All notable changes to known-host are documented here. Versions follow Semantic Versioning, and the format is based on Keep a Changelog.
+
+## [Unreleased]
+
+### Added
+
+- A bilingual English/Arabic project website with an in-page language selector; English stays the default.
+- An English/Arabic "Why I built this" story and a lighthearted OpenSSH warning card.
+- Arabic-interface screenshots for the Arabic website, captured in the app's RTL Arabic mode.
+- Changelog-backed release notes: the Release workflow publishes the matching `CHANGELOG.md` section and fails when that section is missing.
+
+### Changed
+
+- The website swaps every app screenshot when the selected language changes.
+- Automated checks now cover website locale parity, markup keys, image pairs, and aspect-ratio-safe image styling.
+
+### Fixed
+
+- Website screenshots no longer stretch vertically; every screenshot keeps its 1584x990 proportions.
+- The language selector now fits the mobile header in both English and Arabic.
+
+## [1.4.0] - 2026-12-16
+
+First release under the known-host name.
+
+### Changed
+
+- Renamed the application from SSH Manager to known-host throughout the window title, sidebar, translations, desktop entry, executable, AppImage, README, and website.
+- Renamed the npm package from `known-host-manager` to `known-host`.
+- New release artifacts use the `known-host-<version>-x86_64.AppImage` naming scheme, with matching `.sha256` files.
+- Moved the local app-data directory to `known-host`; the previous `ssh-manager` directory is migrated automatically on first launch to keep existing UI preferences.
+
+## [1.3.0] - 2026-12-16
+
+Initial public release, published under the historical SSH Manager name.
+
+### Added
+
+- known_hosts browser with filters for shared keys, hashed entries, invalid lines, repeated IPs, and related issues.
+- Live ssh-keyscan checks that separate changed keys and unreachable hosts from working entries.
+- Safe Host-block editing for ~/.ssh/config with a live preview and read-only views for Include, Match, and global options.
+- Automatic backups, restore, and undo for both files.
+- Light and dark themes in a native desktop window.
+- English interface by default, with Arabic RTL translations in external locale files.
+- Self-contained Linux x86_64 AppImage with Electron 44.

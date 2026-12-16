@@ -2,6 +2,7 @@
 
 [![Tests](https://github.com/balnaimi/known-host/actions/workflows/ci.yml/badge.svg)](https://github.com/balnaimi/known-host/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/balnaimi/known-host)](https://github.com/balnaimi/known-host/releases/latest)
+[![Changelog](https://img.shields.io/badge/changelog-view-4f8ff7)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Website](https://img.shields.io/badge/website-live-4f8ff7)](https://balnaimi.github.io/known-host/)
 
@@ -218,12 +219,17 @@ npm install
 
 The [Release workflow](.github/workflows/release.yml) publishes a GitHub release whenever a version tag is pushed:
 
+1. Update `version` in `package.json` and refresh `package-lock.json`.
+2. Add a matching `## [version] - date` section to [CHANGELOG.md](CHANGELOG.md).
+3. Run `npm test` and commit the changes.
+4. Tag the commit and push the tag.
+
 ```bash
 git tag -a v1.4.0 -m "known-host 1.4.0"
 git push origin v1.4.0
 ```
 
-The workflow verifies that the tag matches `package.json`, installs Electron, runs the tests, builds the AppImage, and uploads both the AppImage and its `.sha256` file to the GitHub release. The [Tests workflow](.github/workflows/ci.yml) runs the suite on Node 22 and 24 for pushes and pull requests.
+The workflow verifies that the tag matches `package.json`, installs Electron, runs the tests, builds the AppImage, extracts the matching `CHANGELOG.md` section as the release notes, and uploads both the AppImage and its `.sha256` file to the GitHub release. It fails if the changelog section for the tag version is missing. The [Tests workflow](.github/workflows/ci.yml) runs the suite on Node 22 and 24 for pushes and pull requests.
 
 ## Tests
 
@@ -231,7 +237,7 @@ The workflow verifies that the tag matches `package.json`, installs Electron, ru
 npm test
 ```
 
-Tests cover both file parsers, exact-token deletion, CRLF endings, hashed HMAC entries, SSH config block editing, duplicate prevention, insertion before `Host *`/`Match`, backup and restore, stale-write rejection (409), and localization integrity for the app and the project website.
+Tests cover both file parsers, exact-token deletion, CRLF endings, hashed HMAC entries, SSH config block editing, duplicate prevention, insertion before `Host *`/`Match`, backup and restore, stale-write rejection (409), localization integrity for the app and the project website, and release-note extraction from `CHANGELOG.md`.
 
 ## Project structure
 
@@ -244,6 +250,7 @@ lib/ssh-config.mjs      SSH config parsing and safe Host-block editing
 lib/names.mjs           Names from ~/.ssh/config and /etc/hosts
 lib/store.mjs           Backups, atomic writes, restore (per-file prefix)
 lib/scan.mjs            Bounded parallel ssh-keyscan checks
+lib/release-notes.mjs   Extract one version's release notes from CHANGELOG.md
 public/                 UI (HTML, CSS, JS, no framework)
 public/locales/         en.json and ar.json UI translation files
 public/fonts/           Bundled Inter and Tajawal fonts
@@ -255,6 +262,8 @@ docs/                   Screenshots and the GitHub Pages site
 docs/locales/           en.json and ar.json website translation files
 docs/site-init.js       Website language direction before first paint
 docs/site.js            Website language switcher
+scripts/                Release helper scripts
+CHANGELOG.md            Human-written release notes, one section per version
 .github/workflows/      Tests and Release workflows
 ```
 

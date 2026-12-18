@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>known-host — a Linux-only workspace for known_hosts and SSH config</title>
-  <meta name="description" content="A Linux-only native desktop app for cleaning up known_hosts, detecting DHCP key changes, and editing SSH config safely." data-i18n-content="meta.description">
+  <meta name="description" content="A Linux-only native desktop app for cleaning up known_hosts, reviewing and replacing host keys safely, checking SSH health, resolving effective SSH settings, and editing SSH config." data-i18n-content="meta.description">
   <meta name="theme-color" content="#070c14">
   <meta property="og:title" content="known-host">
   <meta property="og:description" content="Clean up SSH clutter on Linux with live host-key checks, safe config edits, and automatic backups.">
@@ -90,7 +90,7 @@
           <article class="feature">
             <div class="icon-box"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12 19 5"/><path d="M19 12a7 7 0 1 1-14 0 7 7 0 0 1 7-7"/><path d="M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0"/><path d="M12 12h.01"/></svg></div>
             <h3 data-i18n="features.live.title">Live host-key checks</h3>
-            <p data-i18n="features.live.body">Compare every visible entry with the key your server presents now. Changed keys and unreachable hosts are separated from working entries.</p>
+            <p data-i18n="features.live.body">Compare every visible entry with the key your server presents now. Changed keys and unreachable hosts are separated from working entries, and external file changes appear immediately.</p>
           </article>
           <article class="feature">
             <div class="icon-box"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15.5" r="4"/><path d="m11 12.5 9-9"/><path d="m17 6.5 2 2"/><path d="m14 9.5 2 2"/></svg></div>
@@ -108,9 +108,24 @@
             <p data-i18n="features.backups.body">Every write creates a backup before it happens. Restore from the sidebar, undo immediately, and never lose a working config.</p>
           </article>
           <article class="feature">
+            <div class="icon-box"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="2.5"/><path d="m7 9.5 3 2.5-3 2.5"/><path d="M13 15h4"/></svg></div>
+            <h3 data-i18n="features.connect.title">Connect from the list</h3>
+            <p data-i18n="features.connect.body">Open a system terminal for any host or SSH config alias. Copy the exact SSH command, and after deleting an entry choose Delete &amp; connect.</p>
+          </article>
+          <article class="feature">
+            <div class="icon-box"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15.5" r="4"/><path d="m11 12.5 9-9"/><path d="m17 6.5 2 2"/><path d="m14 9.5 2 2"/></svg></div>
+            <h3 data-i18n="features.review.title">Review before you replace</h3>
+            <p data-i18n="features.review.body">When a live check finds a new key, compare stored and current fingerprints. Replace the old key with a backup, delete it, or connect after deleting.</p>
+          </article>
+          <article class="feature">
+            <div class="icon-box"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h2M11 17h9"/><circle cx="15.5" cy="7" r="2.2"/><circle cx="8.5" cy="17" r="2.2"/></svg></div>
+            <h3 data-i18n="features.health.title">SSH health and effective settings</h3>
+            <p data-i18n="features.health.body">Check file permissions, identity files, legacy algorithms, and ssh-agent. For each Host, resolve the configuration with ssh -G and test TCP reachability before connecting.</p>
+          </article>
+          <article class="feature">
             <div class="icon-box"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 19 6v5.6c0 4.4-2.9 7.4-7 9.4-4.1-2-7-5-7-9.4V6z"/><path d="m8.5 12 2.3 2.3 4.7-4.7"/></svg></div>
             <h3 data-i18n="features.local.title">Local by design</h3>
-            <p data-i18n="features.local.body">No cloud account, no telemetry, and no external browser for the app UI. The internal server listens only on loopback, and the AppImage carries its own Chromium. The only outbound request is an update check against GitHub Releases, triggered at launch or when you ask.</p>
+            <p data-i18n="features.local.body">No cloud account, no telemetry, and no external browser for the app UI. The internal server listens only on loopback, and the AppImage carries its own Chromium. GitHub Releases is contacted automatically for update checks; live host checks, TCP tests, and Connect contact hosts only when you ask.</p>
           </article>
           <article class="feature">
             <div class="icon-box"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18"/></svg></div>
@@ -218,11 +233,11 @@ Offending key for IP in ~/.ssh/known_hosts:27</pre>
         <div class="terminal" role="group" aria-label="Install commands" data-i18n-aria-label="install.terminalAria">
           <div class="terminal-top" aria-hidden="true"><i></i><i></i><i></i></div>
           <pre><span class="comment"># Download the latest Linux AppImage from Releases</span>
-<span class="prompt">$</span> chmod +x known-host-1.6.0-x86_64.AppImage
-<span class="prompt">$</span> ./known-host-1.6.0-x86_64.AppImage
+<span class="prompt">$</span> chmod +x known-host-1.7.0-x86_64.AppImage
+<span class="prompt">$</span> ./known-host-1.7.0-x86_64.AppImage
 
 <span class="comment"># No FUSE available?</span>
-<span class="prompt">$</span> APPIMAGE_EXTRACT_AND_RUN=1 ./known-host-1.6.0-x86_64.AppImage</pre>
+<span class="prompt">$</span> APPIMAGE_EXTRACT_AND_RUN=1 ./known-host-1.7.0-x86_64.AppImage</pre>
         </div>
       </div>
     </section>

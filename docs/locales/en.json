@@ -1,6 +1,6 @@
 {
   "meta.title": "known-host — a Linux-only workspace for known_hosts and SSH config",
-  "meta.description": "A Linux-only native desktop app for cleaning up known_hosts, detecting DHCP key changes, and editing SSH config safely.",
+  "meta.description": "A Linux-only native desktop app for cleaning up known_hosts, reviewing and replacing host keys safely, checking SSH health, resolving effective SSH settings, and editing SSH config.",
   "skip": "Skip to content",
   "lang.label": "Language",
   "lang.english": "English",
@@ -31,7 +31,7 @@
   "features.title": "Everything you need. Nothing you don't.",
   "features.lead": "Stop hand-editing known_hosts and guess-deleting Host blocks. known-host keeps the details visible, the edits safe, and every change reversible.",
   "features.live.title": "Live host-key checks",
-  "features.live.body": "Compare every visible entry with the key your server presents now. Changed keys and unreachable hosts are separated from working entries.",
+  "features.live.body": "Compare every visible entry with the key your server presents now. Changed keys and unreachable hosts are separated from working entries, and external file changes appear immediately.",
   "features.dhcp.title": "DHCP collision detection",
   "features.dhcp.body": "The same host key on several IPs is a reliable sign that DHCP moved a machine. Isolate those entries with one click.",
   "features.config.title": "SSH config editor",
@@ -39,7 +39,7 @@
   "features.backups.title": "Backups and undo",
   "features.backups.body": "Every write creates a backup before it happens. Restore from the sidebar, undo immediately, and never lose a working config.",
   "features.local.title": "Local by design",
-  "features.local.body": "No cloud account, no telemetry, and no external browser for the app UI. The internal server listens only on loopback, and the AppImage carries its own Chromium. The only outbound request is an update check against GitHub Releases, triggered at launch or when you ask.",
+  "features.local.body": "No cloud account, no telemetry, and no external browser for the app UI. The internal server listens only on loopback, and the AppImage carries its own Chromium. GitHub Releases is contacted automatically for update checks; live host checks, TCP tests, and Connect contact hosts only when you ask.",
   "features.languages.title": "English and Arabic",
   "features.languages.body": "The interface ships in English by default and can switch to Arabic with RTL layout. All copy lives in external locale files.",
   "story.eyebrow": "Why I built this",
@@ -99,5 +99,11 @@
   "footer.source": "Source",
   "footer.releases": "Releases",
   "footer.license": "MIT license",
-  "footer.issues": "Issues"
+  "footer.issues": "Issues",
+  "features.connect.title": "Connect from the list",
+  "features.connect.body": "Open a system terminal for any host or SSH config alias. Copy the exact SSH command, and after deleting an entry choose Delete & connect.",
+  "features.review.title": "Review before you replace",
+  "features.review.body": "When a live check finds a new key, compare stored and current fingerprints. Replace the old key with a backup, delete it, or connect after deleting.",
+  "features.health.title": "SSH health and effective settings",
+  "features.health.body": "Check file permissions, identity files, legacy algorithms, and ssh-agent. For each Host, resolve the configuration with ssh -G and test TCP reachability before connecting."
 }

@@ -27,4 +27,7 @@ contextBridge.exposeInMainWorld('desktop', {
   openExternal(url) {
     return ipcRenderer.invoke('app:open-external', String(url));
   },
+  connectSsh(target) {
+    return ipcRenderer.invoke('app:connect-ssh', target || {});
+  },
 });

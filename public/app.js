@@ -61,6 +61,8 @@ const S = {
   configExternal: false,
   shuttingDown: false,
   canQuit: false,
+  events: null,
+  pendingFileCheck: false,
   theme: document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark',
   maximized: false,
   update: { status: 'idle', info: null, dismissed: false },
@@ -296,6 +298,178 @@ async function openReleasePage() {
   if (!opened) toast(t('update.openFailed'), { kind: 'error' });
 }
 
+/* ------------------------------------------------------------- SSH health */
+
+function healthIcon(severity) {
+  if (severity === 'ok') return 'i-check';
+  if (severity === 'warn' || severity === 'error') return 'i-alert';
+  return 'i-info';
+}
+
+function healthRow({ severity = 'info', title, path = '', description = '', fix = '' }) {
+  return `<div class="health-row ${severity}">
+    <svg class="icon health-ico"><use href="#${healthIcon(severity)}"/></svg>
+    <div class="health-main">
+      <div class="health-title">${esc(title)}</div>
+      ${path ? `<div class="health-path">${esc(path)}</div>` : ''}
+      ${description ? `<div class="health-desc">${esc(description)}</div>` : ''}
+      ${fix ? `<div class="health-fix"><code>${esc(fix)}</code><button type="button" class="iconbtn" data-fix="${esc(fix)}" title="${esc(t('health.copyFix'))}" aria-label="${esc(t('health.copyFix'))}"><svg class="icon"><use href="#i-copy"/></svg></button></div>` : ''}
+    </div>
+  </div>`;
+}
+
+function renderHealthModal(data) {
+  const warnings = data.summary?.warnings || 0;
+  const errors = data.summary?.errors || 0;
+  const dirRows = (data.directories || []).map((dir) => {
+    let description = t('health.dir.ok', { mode: dir.mode || '—' });
+    if (!dir.exists) description = t('health.dir.missing');
+    else if (dir.isDirectory === false) description = t('health.dir.notDirectory');
+    else if (dir.severity === 'warn') description = t('health.dir.warn', { mode: dir.mode });
+    return healthRow({
+      severity: dir.severity,
+      title: t('health.directory'),
+      path: dir.path,
+      description,
+      fix: dir.fix,
+    });
+  }).join('');
+  const fileRows = (data.files || []).map((file) => {
+    let description = t('health.file.ok', { mode: file.mode || '—' });
+    if (!file.exists) description = t('health.file.missing');
+    else if (file.severity === 'warn') description = t('health.file.warn', { mode: file.mode });
+    return healthRow({
+      severity: file.severity,
+      title: file.target === 'known_hosts' ? t('health.file.knownHosts') : t('health.file.config'),
+      path: file.path,
+      description,
+      fix: file.fix,
+    });
+  }).join('');
+  const identityRows = (data.identities || []).map((identity) => {
+    const explanation = identity.problem === 'unresolved'
+      ? t('health.identity.unresolved')
+      : identity.problem === 'missing'
+        ? t('health.identity.missing')
+        : identity.problem === 'not-file'
+          ? t('health.identity.notFile')
+          : identity.problem === 'permissions'
+            ? t('health.identity.permissions', { mode: identity.mode })
+            : t('health.identity.ok', { mode: identity.mode || '—' });
+    return healthRow({
+      severity: identity.severity,
+      title: identity.aliases && identity.aliases.length > 1
+        ? t('health.identityForMany', { n: fmt(identity.aliases.length) })
+        : identity.alias ? t('health.identityFor', { alias: identity.alias }) : t('health.identityFile'),
+      path: identity.path,
+      description: explanation,
+      fix: identity.fix,
+    });
+  }).join('');
+
+  const algorithms = data.weakAlgorithms || {};
+  const dsa = algorithms.knownHosts || [];
+  const legacy = algorithms.config || [];
+  let algorithmRows;
+  if (!dsa.length && !legacy.length) {
+    algorithmRows = healthRow({
+      severity: 'ok',
+      title: t('health.alg.title'),
+      description: t('health.alg.ok'),
+    });
+  } else {
+    algorithmRows = [
+      dsa.length ? healthRow({
+        severity: 'warn',
+        title: t('health.alg.knownHostsTitle'),
+        description: t('health.alg.knownHosts', { n: fmt(dsa.length) }),
+      }) : '',
+      legacy.length ? healthRow({
+        severity: 'warn',
+        title: t('health.alg.configTitle'),
+        description: t('health.alg.config', { n: fmt(legacy.length) }),
+      }) : '',
+    ].join('');
+  }
+
+  const agent = data.agent || {};
+  const agentTexts = {
+    running: t('health.agent.running', { n: fmt(agent.keys || 0) }),
+    empty: t('health.agent.empty'),
+    'not-running': t('health.agent.notRunning'),
+    unavailable: t('health.agent.unavailable'),
+    'socket-missing': t('health.agent.socketMissing'),
+    'socket-invalid': t('health.agent.socketInvalid'),
+    unreachable: t('health.agent.unreachable'),
+  };
+  const agentRow = healthRow({
+    severity: agent.severity || 'info',
+    title: t('health.agentTitle'),
+    path: agent.status === 'not-running' || agent.status === 'unavailable' ? '' : agent.socket,
+    description: agentTexts[agent.status] || t('health.agent.unreachable'),
+  });
+
+  const summaryText = warnings + errors === 0
+    ? t('health.noWarnings')
+    : t('health.summary', { warnings: fmt(warnings), errors: fmt(errors) });
+  const summaryClass = warnings + errors === 0 ? 'modal-note info' : 'modal-note';
+  const summaryIcon = warnings + errors === 0 ? 'i-check' : 'i-alert';
+
+  const html = `<div class="modal">
+    <div class="modal-head">
+      <div class="modal-ico blue"><svg class="icon"><use href="#i-shield"/></svg></div>
+      <div><h3>${esc(t('health.title'))}</h3><div class="modal-sub">${esc(t('health.subtitle'))}</div></div>
+    </div>
+    <div class="modal-body">
+      <div class="${summaryClass}"><svg class="icon"><use href="#${summaryIcon}"/></svg><span>${esc(summaryText)}</span></div>
+      <div class="health-section">
+        <h4 class="health-section-title">${esc(t('health.section.files'))}</h4>
+        <div class="health-list">${dirRows}${fileRows}</div>
+      </div>
+      <div class="health-section">
+        <h4 class="health-section-title">${esc(t('health.section.identities'))}</h4>
+        <div class="health-list">${identityRows || `<div class="health-empty">${esc(t('health.noIdentities'))}</div>`}</div>
+      </div>
+      <div class="health-section">
+        <h4 class="health-section-title">${esc(t('health.section.algorithms'))}</h4>
+        <div class="health-list">${algorithmRows}</div>
+      </div>
+      <div class="health-section">
+        <h4 class="health-section-title">${esc(t('health.section.agent'))}</h4>
+        <div class="health-list">${agentRow}</div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn ghost" data-close="1" data-autofocus>${esc(t('modal.backups.close'))}</button>
+    </div>
+  </div>`;
+
+  openModal(html, (modal) => {
+    modal.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-fix]');
+      if (button) copyText(button.dataset.fix, t('toast.copied'));
+    });
+  }, { wide: true });
+}
+
+async function openHealth() {
+  if (!dom.healthBtn) return;
+  dom.healthBtn.disabled = true;
+  try {
+    const data = await api('/api/health');
+    const issues = (data.summary?.warnings || 0) + (data.summary?.errors || 0);
+    if (dom.healthBadge) {
+      dom.healthBadge.hidden = issues === 0;
+      dom.healthBadge.textContent = issues ? fmt(issues) : '';
+    }
+    renderHealthModal(data);
+  } catch (error) {
+    handleApiError(error);
+  } finally {
+    dom.healthBtn.disabled = false;
+  }
+}
+
 /* ------------------------------------------------------------------ boot */
 
 document.addEventListener('DOMContentLoaded', init);
@@ -316,6 +490,7 @@ async function init() {
     renderFatal(error);
   }
   checkForUpdates({ manual: false });
+  connectFileEvents();
   setInterval(pollFile, 9000);
   window.addEventListener('focus', () => {
     if ((S.data || S.config) && !S.scanning) pollFile();
@@ -334,6 +509,7 @@ function cacheDom() {
     'quitBtn', 'titlebar', 'titlebarView', 'viewTitle', 'viewSubtitle', 'viewEyebrow',
     'navHostsCount', 'navConfigCount', 'versionLabel', 'themeBtn', 'themeIcon',
     'winMin', 'winMax', 'winClose', 'winMaxIcon', 'updateBtn', 'updateBadge',
+    'healthBtn', 'healthBadge',
   ];
   for (const id of ids) dom[id] = document.getElementById(id);
 }
@@ -367,6 +543,7 @@ function bindEvents() {
   dom.quitBtn.addEventListener('click', () => openQuitConfirm());
   dom.themeBtn.addEventListener('click', () => applyTheme(S.theme === 'dark' ? 'light' : 'dark', true));
   dom.backupsBtn.addEventListener('click', () => openBackups());
+  if (dom.healthBtn) dom.healthBtn.addEventListener('click', () => openHealth());
   if (dom.updateBtn) dom.updateBtn.addEventListener('click', () => checkForUpdates({ manual: true }));
   dom.scanBtn.addEventListener('click', () => runScan());
   dom.fileChip.addEventListener('click', () => {
@@ -478,6 +655,13 @@ function bindEvents() {
       copyText(actionEl.dataset.fp, t('toast.copied'));
     } else if (action === 'delete-line') {
       openDeleteLineConfirm(group, Number(actionEl.dataset.line));
+    } else if (action === 'connect') {
+      connectWithSpec(groupConnectionSpec(group));
+    } else if (action === 'copy-command') {
+      const spec = groupConnectionSpec(group);
+      if (spec) copyText(spec.command, t('toast.commandCopied'));
+    } else if (action === 'review-key') {
+      openKeyReview([group]);
     }
   });
 
@@ -501,9 +685,8 @@ function bindEvents() {
     const action = button.dataset.banner;
     if (handleUpdateBannerAction(action)) return;
     if (action === 'refresh') refreshAll();
-    else if (action === 'delete-changed') {
-      const changed = [...S.scan.entries()].filter(([, result]) => result.status === 'changed').map(([id]) => S.byId.get(id)).filter(Boolean);
-      if (changed.length) openDeleteConfirm(changed);
+    else if (action === 'review-changed') {
+      openKeyReview();
     } else if (action === 'filter-unreachable') {
       S.filter = 'unreachable';
       ensureFilterAvailable();
@@ -589,6 +772,13 @@ function bindEvents() {
       openConfigEditor(block);
     } else if (action === 'cfg-delete') {
       openConfigDelete(block);
+    } else if (action === 'cfg-connect') {
+      connectWithSpec(blockConnectionSpec(block));
+    } else if (action === 'cfg-copy-command') {
+      const spec = blockConnectionSpec(block);
+      if (spec) copyText(spec.command, t('toast.commandCopied'));
+    } else if (action === 'cfg-effective') {
+      openEffective(block);
     }
   });
 
@@ -690,7 +880,7 @@ async function refreshAll() {
   }
 }
 
-async function pollFile() {
+async function pollFile({ auto = false } = {}) {
   if (!S.data || S.scanning || S.shuttingDown) return;
   if (!dom.modalLayer.hidden) return;
   if (document.visibilityState !== 'visible') return;
@@ -700,6 +890,18 @@ async function pollFile() {
   try {
     const info = await api(`/api/file?target=${target}`);
     const changed = info.exists !== state.file.exists || (info.exists && info.sha256 !== state.file.sha256);
+    if (auto && changed) {
+      if (target === 'config') {
+        await loadConfigState();
+        toast(t('toast.fileReloaded'), { kind: 'info', timeout: 2600 });
+        return;
+      }
+      if (S.scan.size === 0) {
+        await loadState();
+        toast(t('toast.fileReloaded'), { kind: 'info', timeout: 2600 });
+        return;
+      }
+    }
     if (target === 'config') {
       if (changed !== S.configExternal) {
         S.configExternal = changed;
@@ -712,6 +914,37 @@ async function pollFile() {
   } catch {
     /* polling is best effort */
   }
+}
+
+function connectFileEvents() {
+  if (typeof EventSource !== 'function') return;
+  if (S.events) S.events.close();
+  const events = new EventSource('/api/events');
+  events.addEventListener('files', (event) => {
+    let payload = null;
+    try {
+      payload = JSON.parse(event.data);
+    } catch {
+      return;
+    }
+    const targets = Array.isArray(payload?.targets) ? payload.targets : [];
+    if (!targets.includes(activeTarget())) return;
+    setTimeout(() => {
+      if (S.scanning || !dom.modalLayer.hidden) {
+        S.pendingFileCheck = true;
+        return;
+      }
+      pollFile({ auto: true });
+    }, 500);
+  });
+  S.events = events;
+}
+
+function checkPendingFileChange() {
+  if (!S.pendingFileCheck || S.scanning || !dom.modalLayer.hidden) return;
+  if (document.visibilityState !== 'visible') return;
+  S.pendingFileCheck = false;
+  pollFile({ auto: true });
 }
 
 /* -------------------------------------------------------------- render */
@@ -772,7 +1005,7 @@ function renderFrame() {
   dom.navHostsCount.textContent = S.data ? fmt(S.data.stats.servers) : '—';
   dom.navConfigCount.textContent = S.config ? fmt(S.config.stats.hosts) : '—';
   const state = activeState();
-  dom.versionLabel.textContent = state && state.meta && state.meta.version ? `v${state.meta.version}` : 'v1.6.0';
+  dom.versionLabel.textContent = state && state.meta && state.meta.version ? `v${state.meta.version}` : 'v1.7.0';
 
   updateThemeButton();
   updateWindowLabels();
@@ -854,7 +1087,7 @@ function renderBanners() {
     if (changed > 0) {
       let text = t('banner.scanChanged', { n: `<b>${fmt(changed)}</b>` });
       if (unreachable > 0) text += ` ${t('banner.scanUnreachable', { n: fmt(unreachable) })}`;
-      const actions = [{ label: t('banner.deleteChanged'), action: 'delete-changed' }];
+      const actions = [{ label: t('banner.reviewChanged'), action: 'review-changed' }];
       if (unreachable > 0) actions.push({ label: t('banner.showUnreachable'), action: 'filter-unreachable' });
       actions.push(dismiss);
       banners.push({ tone: 'danger', icon: 'i-radar', text, actions });
@@ -1142,6 +1375,7 @@ function configCardHtml(block) {
   const main = block.aliases[0] || 'Host';
   const extraAliases = block.aliases.slice(1);
   const extraLines = String(block.extra || '').split('\n').filter((line) => line.trim());
+  const connection = blockConnectionSpec(block);
   return `<article class="cfgcard ${block.wildcard ? 'is-wildcard' : ''} ${open ? 'open' : ''}" data-id="${esc(block.id)}">
     <div class="avatar" style="--hue:${hueFor(main)}" aria-hidden="true">${esc(initialsForText(main))}</div>
     <div class="body">
@@ -1167,6 +1401,8 @@ function configCardHtml(block) {
       </div>
     </div>
     <div class="actions">
+      ${connectButtonsHtml(connection, 'cfg-connect', 'cfg-copy-command')}
+      ${connection ? `<button type="button" class="iconbtn" data-act="cfg-effective" title="${esc(t('config.effective'))}" aria-label="${esc(t('config.effective'))}"><svg class="icon"><use href="#i-sliders"/></svg></button>` : ''}
       <button type="button" class="iconbtn" data-act="cfg-details" title="${esc(t(open ? 'config.hideDetails' : 'config.details'))}" aria-expanded="${open}"><svg class="icon"><use href="#i-${open ? 'eye' : 'list'}"/></svg></button>
       <button type="button" class="iconbtn" data-act="cfg-edit" title="${esc(t('config.edit'))}"><svg class="icon"><use href="#i-edit"/></svg></button>
       <button type="button" class="btn danger-ghost" data-act="cfg-delete">
@@ -1489,6 +1725,96 @@ function openRawConfig() {
   }, { wide: true });
 }
 
+async function openEffective(block) {
+  if (!block) return;
+  if (block.wildcard) {
+    toast(t('effective.noAlias'), { kind: 'info' });
+    return;
+  }
+  const alias = (block.aliases || []).find((item) => !item.startsWith('!') && !/[*?]/.test(item) && isSafeConnectTarget(item));
+  if (!alias) {
+    toast(t('effective.noAlias'), { kind: 'info' });
+    return;
+  }
+
+  let data;
+  try {
+    data = await api('/api/ssh/effective', { method: 'POST', body: JSON.stringify({ alias }) });
+  } catch (error) {
+    toast(error.code === 'ssh-missing' ? t('effective.sshMissing') : t('effective.failed'), { kind: 'error' });
+    return;
+  }
+
+  const options = Array.isArray(data.options) ? data.options : [];
+  const resolved = data.resolved || {};
+  const host = resolved.hostname || alias;
+  const port = resolved.port || '22';
+  const canProbe = isSafeConnectTarget(host)
+    && Number.isInteger(Number(port))
+    && Number(port) >= 1
+    && Number(port) <= 65535;
+  const chips = [
+    [t('effective.hostname'), resolved.hostname],
+    [t('effective.user'), resolved.user],
+    [t('effective.port'), resolved.port],
+    [t('effective.proxyjump'), resolved.proxyjump],
+    [t('effective.identity'), resolved.identityFile],
+  ].filter(([, value]) => value);
+  const chipHtml = chips.map(([label, value]) => `<span class="effective-chip"><span>${esc(label)}</span><b class="mono">${esc(value)}</b></span>`).join('');
+  const rows = options.map((option) => `<div class="effective-row"><span class="effective-key">${esc(option.key)}</span><span class="effective-value">${esc(option.value || '—')}</span></div>`).join('');
+
+  const html = `<div class="modal">
+    <div class="modal-head">
+      <div class="modal-ico blue"><svg class="icon"><use href="#i-sliders"/></svg></div>
+      <div><h3>${esc(t('effective.title', { alias }))}</h3><div class="modal-sub">${esc(t('effective.sub'))}</div></div>
+    </div>
+    <div class="modal-body">
+      ${chipHtml ? `<div class="effective-summary">${chipHtml}</div>` : ''}
+      <div class="effective-list">${rows || `<p>${esc(t('effective.empty'))}</p>`}</div>
+      <div class="effective-test">
+        <button type="button" class="btn ghost" id="tcpTestBtn" ${canProbe ? '' : 'disabled'} title="${esc(canProbe ? '' : t('effective.noHost'))}">
+          <svg class="icon"><use href="#i-radar"/></svg><span id="tcpTestLabel">${esc(t('effective.testTcp'))}</span>
+        </button>
+        <div class="tcp-result" id="tcpResult" hidden></div>
+      </div>
+      <div class="modal-note info"><svg class="icon"><use href="#i-info"/></svg><span>${esc(t('effective.tcpNote'))}</span></div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn ghost" data-close="1" data-autofocus>${esc(t('modal.backups.close'))}</button>
+    </div>
+  </div>`;
+
+  openModal(html, (modal) => {
+    const test = modal.querySelector('#tcpTestBtn');
+    const label = modal.querySelector('#tcpTestLabel');
+    const result = modal.querySelector('#tcpResult');
+    if (!test || !label || !result) return;
+    test.addEventListener('click', async () => {
+      test.disabled = true;
+      label.textContent = t('effective.testing');
+      result.hidden = true;
+      try {
+        const response = await api('/api/ssh/tcp-check', {
+          method: 'POST',
+          body: JSON.stringify({ host, port }),
+        });
+        const message = response.reachable
+          ? t('effective.tcpOk', { host, port, ms: fmt(response.ms) })
+          : t('effective.tcpFailed', { host, port, error: response.error || t('effective.unknownError') });
+        result.className = `tcp-result ${response.reachable ? 'is-ok' : 'is-fail'}`;
+        result.innerHTML = `<svg class="icon"><use href="#i-${response.reachable ? 'check' : 'alert'}"/></svg><span>${esc(message)}</span>`;
+      } catch (error) {
+        result.className = 'tcp-result is-fail';
+        result.innerHTML = `<svg class="icon"><use href="#i-alert"/></svg><span>${esc(t('effective.tcpFailed', { host, port, error: error.message || t('effective.unknownError') }))}</span>`;
+      } finally {
+        result.hidden = false;
+        test.disabled = !canProbe;
+        label.textContent = t('effective.testTcp');
+      }
+    });
+  }, { wide: true });
+}
+
 function switchView(view) {
   const next = view === 'config' ? 'config' : 'hosts';
   if (next === S.view) return;
@@ -1504,6 +1830,106 @@ function switchView(view) {
   }
 }
 
+/* ----------------------------------------------------------- connections */
+
+function shellQuoteArg(value) {
+  const text = String(value ?? '');
+  if (/^[A-Za-z0-9_@%+=:,./-]+$/.test(text)) return text;
+  return `'${text.replace(/'/g, `'\\''`)}'`;
+}
+
+function canLaunchTerminal() {
+  return Boolean(window.desktop && typeof window.desktop.connectSsh === 'function');
+}
+
+function parseConnectionHost(value) {
+  const text = String(value ?? '').trim();
+  const bracketed = /^\[([^\]]+)\](?::(\d+))?$/.exec(text);
+  if (bracketed) return { host: bracketed[1], port: bracketed[2] || '' };
+  return { host: text, port: '' };
+}
+
+function isSafeConnectTarget(value) {
+  const text = String(value ?? '').trim();
+  if (!text || text.length > 255 || text.startsWith('-')) return false;
+  if (/[\s\x00-\x1f]/.test(text)) return false;
+  return !/[*?!]/.test(text);
+}
+
+function customConfigFile() {
+  const known = S.data && S.data.file ? S.data.file.path : '';
+  const config = S.config && S.config.file && S.config.file.exists ? S.config.file.path : '';
+  if (!known || !config) return '';
+  const slash = known.lastIndexOf('/');
+  if (slash < 0) return '';
+  return known.slice(0, slash) + '/config' === config ? '' : config;
+}
+
+function sshInvocation(target, { port = '', configFile = '' } = {}) {
+  if (!isSafeConnectTarget(target)) return null;
+  const portNumber = port === '' ? null : Number(port);
+  if (port !== '' && (!Number.isInteger(portNumber) || portNumber < 1 || portNumber > 65535)) return null;
+  const payload = { target: String(target).trim(), port: port ? String(portNumber) : '', configFile: configFile || '' };
+  const argv = ['ssh'];
+  if (payload.configFile) argv.push('-F', payload.configFile);
+  if (payload.port) argv.push('-p', payload.port);
+  argv.push(payload.target);
+  return {
+    payload,
+    command: argv.map(shellQuoteArg).join(' '),
+  };
+}
+
+function groupConnectionSpec(group) {
+  if (!group || group.kind === 'invalid') return null;
+  const configFile = customConfigFile();
+  if (group.kind === 'hashed') {
+    if (!isRevealed(group)) return null;
+    const parsed = parseConnectionHost(S.probeTerm);
+    return sshInvocation(parsed.host, { port: parsed.port, configFile });
+  }
+  if (group.aliases && group.aliases.length) {
+    const alias = group.aliases.find((item) => isSafeConnectTarget(item));
+    if (alias) return sshInvocation(alias, { configFile });
+  }
+  const parsed = parseConnectionHost(group.name);
+  return sshInvocation(parsed.host, { port: parsed.port, configFile });
+}
+
+function blockConnectionSpec(block) {
+  if (!block || block.wildcard) return null;
+  const alias = (block.aliases || []).find((item) => !item.startsWith('!') && !/[*?]/.test(item) && isSafeConnectTarget(item));
+  if (!alias) return null;
+  return sshInvocation(alias, { configFile: customConfigFile() });
+}
+
+function connectButtonsHtml(spec, connectAct, copyAct) {
+  if (!spec) return '';
+  const connect = canLaunchTerminal()
+    ? `<button type="button" class="iconbtn" data-act="${connectAct}" title="${esc(t('group.connect'))}" aria-label="${esc(t('group.connect'))}"><svg class="icon"><use href="#i-terminal"/></svg></button>`
+    : '';
+  return `${connect}<button type="button" class="iconbtn" data-act="${copyAct}" title="${esc(t('group.copyCommand'))}" aria-label="${esc(t('group.copyCommand'))}"><svg class="icon"><use href="#i-copy"/></svg></button>`;
+}
+
+async function connectWithSpec(spec) {
+  if (!spec) return;
+  if (!canLaunchTerminal()) {
+    toast(t('toast.connectUnavailable'), { kind: 'info' });
+    return;
+  }
+  try {
+    const result = await window.desktop.connectSsh(spec.payload);
+    if (result && result.ok) return;
+    if (result && result.error === 'no-terminal') {
+      copyText(spec.command, t('toast.connectFallback'));
+      return;
+    }
+    toast(t('toast.connectFailed'), { kind: 'error' });
+  } catch {
+    toast(t('toast.connectFailed'), { kind: 'error' });
+  }
+}
+
 /* -------------------------------------------------------------- cards */
 
 
@@ -1511,6 +1937,7 @@ function groupHtml(group) {
   const selected = S.selected.has(group.id);
   const open = S.open.has(group.id);
   const scan = S.scan.get(group.id);
+  const connection = groupConnectionSpec(group);
   const isText = group.kind === 'invalid' || (group.kind === 'hashed' && !isRevealed(group));
   const hasDetails = group.keys.length > 0;
   const titleHtml = group.kind === 'hashed' && !isRevealed(group)
@@ -1534,6 +1961,7 @@ function groupHtml(group) {
     </div>
     ${keysFor(group)}
     <div class="actions">
+      ${connectButtonsHtml(connection, 'connect', 'copy-command')}
       ${hasDetails ? `<button type="button" class="iconbtn" data-act="details" title="${esc(t(open ? 'group.hideDetails' : 'group.details'))}" aria-expanded="${open}"><svg class="icon"><use href="#i-${open ? 'eye' : 'list'}"/></svg></button>` : ''}
       <button type="button" class="btn danger-ghost" data-act="delete">
         <svg class="icon"><use href="#i-trash"/></svg><span>${esc(t('group.delete'))}</span>
@@ -1694,6 +2122,10 @@ function statusHtml(scan) {
   if (status === 'changed' && scan.live && scan.live.length) {
     titleText += `\n${scan.live.map((key) => `${typeLabel(key.type)} ${key.fp}`).join('\n')}`;
   }
+  if (status === 'changed') {
+    titleText += `\n${t('keyReview.open')}`;
+    return `<button type="button" class="status changed" data-act="review-key" title="${esc(titleText)}"><i></i>${esc(t('scan.changed'))}</button>`;
+  }
   return `<span class="status ${status}" title="${esc(titleText)}"><i></i>${esc(t(`scan.${status}`))}</span>`;
 }
 
@@ -1774,6 +2206,13 @@ function isProblem(group) {
 
 function changedCount() {
   return [...S.scan.values()].filter((result) => result.status === 'changed').length;
+}
+
+function changedGroups() {
+  return [...S.scan.entries()]
+    .filter(([, result]) => result.status === 'changed')
+    .map(([id]) => S.byId.get(id))
+    .filter(Boolean);
 }
 
 function unreachableCount() {
@@ -1885,6 +2324,7 @@ async function runScan() {
   renderFilters();
   renderList();
   if (aborted) toast(t('scan.stopped'), { kind: 'info', timeout: 2500 });
+  checkPendingFileChange();
 }
 
 /* -------------------------------------------------------- hashed reveal */
@@ -1934,6 +2374,130 @@ function displayLabel(group) {
   return group.name;
 }
 
+function dedupeFingerprintKeys(keys) {
+  const seen = new Set();
+  return (keys || []).filter((key) => {
+    if (!key || !key.fp) return false;
+    const id = `${key.type || ''}|${key.fp}`;
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+}
+
+function keyFingerprintList(keys) {
+  const list = dedupeFingerprintKeys(keys);
+  if (!list.length) return `<div class="keyreview-none">${esc(t('keyReview.none'))}</div>`;
+  return `<ul class="keyreview-keys">${list.map((key) => `<li><span class="tag">${esc(typeLabel(key.type))}</span><code>${esc(key.fp)}</code></li>`).join('')}</ul>`;
+}
+
+function openKeyReview(groups = changedGroups()) {
+  const entries = [];
+  for (const group of groups) {
+    const scan = S.scan.get(group.id);
+    if (scan && scan.status === 'changed') entries.push({ group, scan });
+  }
+  if (!entries.length) {
+    toast(t('keyReview.empty'), { kind: 'info' });
+    return;
+  }
+
+  const rows = entries.map(({ group, scan }) => {
+    const oldKeys = (group.keys || []).filter((key) => (scan.stored || []).includes(key.fp));
+    const canReplace = (group.kind === 'ip' || group.kind === 'name')
+      && scan.live.length > 0
+      && scan.live.every((key) => key.type && key.keyBase64);
+    return `<div class="keyreview-row">
+      <div class="keyreview-head">
+        <strong class="mono">${esc(displayLabel(group))}</strong>
+        <span class="status changed"><i></i>${esc(t('scan.changed'))}</span>
+      </div>
+      <div class="keyreview-cols">
+        <div>
+          <div class="keyreview-label">${esc(t('keyReview.stored'))}</div>
+          ${keyFingerprintList(oldKeys)}
+        </div>
+        <div>
+          <div class="keyreview-label">${esc(t('keyReview.current'))}</div>
+          ${keyFingerprintList(scan.live)}
+        </div>
+      </div>
+      <div class="keyreview-actions">
+        <button type="button" class="btn ghost" data-review="replace" data-id="${esc(group.id)}" ${canReplace ? '' : 'disabled'}>${esc(t('keyReview.replace'))}</button>
+        <button type="button" class="btn danger-ghost" data-review="delete" data-id="${esc(group.id)}">${esc(t('keyReview.delete'))}</button>
+      </div>
+    </div>`;
+  }).join('');
+  const bulk = entries.length > 1
+    ? `<button type="button" class="btn danger-ghost" data-review="delete-all">${esc(t('banner.deleteChanged'))}</button>`
+    : '';
+
+  const html = `<div class="modal">
+    <div class="modal-head">
+      <div class="modal-ico"><svg class="icon"><use href="#i-key"/></svg></div>
+      <div><h3>${esc(t('keyReview.title'))}</h3><div class="modal-sub">${esc(t('keyReview.sub'))}</div></div>
+    </div>
+    <div class="modal-body">
+      <div class="keyreview-list">${rows}</div>
+      <div class="modal-note"><svg class="icon"><use href="#i-shield"/></svg><span>${esc(t('keyReview.note'))}</span></div>
+    </div>
+    <div class="modal-foot">
+      ${bulk}
+      <button type="button" class="btn ghost" data-close="1" data-autofocus>${esc(t('modal.backups.close'))}</button>
+    </div>
+  </div>`;
+
+  openModal(html, (modal) => {
+    let busy = false;
+    modal.addEventListener('click', async (event) => {
+      const button = event.target.closest('[data-review]');
+      if (!button || busy) return;
+      const action = button.dataset.review;
+      if (action === 'delete-all') {
+        closeModal();
+        openDeleteConfirm(entries.map((entry) => entry.group));
+        return;
+      }
+      const entry = entries.find((item) => item.group.id === button.dataset.id);
+      if (!entry) return;
+      if (action === 'delete') {
+        closeModal();
+        openDeleteConfirm([entry.group]);
+        return;
+      }
+      if (action !== 'replace') return;
+      if (!entry.scan.live.every((key) => key.type && key.keyBase64)) return;
+      busy = true;
+      button.disabled = true;
+      try {
+        const response = await api('/api/replace-key', {
+          method: 'POST',
+          body: JSON.stringify({
+            host: entry.scan.host || entry.group.name,
+            expectedSha256: S.data.file.sha256,
+            keys: entry.scan.live.map((key) => ({ type: key.type, keyBase64: key.keyBase64 })),
+          }),
+        });
+        closeModal();
+        applyState(response.state);
+        const connect = canLaunchTerminal() ? groupConnectionSpec(entry.group) : null;
+        toast(t('toast.keyReplaced', { name: displayLabel(entry.group) }), {
+          kind: 'success',
+          timeout: 12000,
+          action: connect ? {
+            label: t('group.connect'),
+            onClick: () => connectWithSpec(connect),
+          } : null,
+        });
+      } catch (error) {
+        busy = false;
+        button.disabled = false;
+        handleApiError(error);
+      }
+    });
+  }, { wide: true });
+}
+
 function openDeleteConfirm(groups) {
   if (!groups.length) {
     toast(t('toast.nothing'), { kind: 'info' });
@@ -1944,7 +2508,8 @@ function openDeleteConfirm(groups) {
   const keyCount = groups.reduce((sum, group) => sum + group.keys.length, 0);
   const labels = groups.map(displayLabel);
   const multiHost = groups.some((group) => (group.keys || []).some((key) => key.hosts && key.hosts.length > 1));
-  openDeleteTargets({ targets, labels, keyCount, lineSet, multiHost });
+  const connect = groups.length === 1 && canLaunchTerminal() ? groupConnectionSpec(groups[0]) : null;
+  openDeleteTargets({ targets, labels, keyCount, lineSet, multiHost, connect });
 }
 
 function openDeleteLineConfirm(group, line) {
@@ -1958,7 +2523,7 @@ function openDeleteLineConfirm(group, line) {
   });
 }
 
-function openDeleteTargets({ targets, labels, keyCount, lineSet, multiHost }) {
+function openDeleteTargets({ targets, labels, keyCount, lineSet, multiHost, connect = null }) {
   if (!targets.length) {
     toast(t('toast.nothing'), { kind: 'info' });
     return;
@@ -1983,13 +2548,16 @@ function openDeleteTargets({ targets, labels, keyCount, lineSet, multiHost }) {
     </div>
     <div class="modal-foot">
       <button type="button" class="btn ghost" data-close="1" data-autofocus>${esc(t('modal.delete.cancel'))}</button>
+      ${connect ? `<button type="button" class="btn danger-ghost" data-confirm-connect><svg class="icon"><use href="#i-terminal"/></svg>${esc(t('modal.delete.confirmConnect'))}</button>` : ''}
       <button type="button" class="btn danger" data-confirm>${esc(t('modal.delete.confirm'))}</button>
     </div>
   </div>`;
   openModal(html, (modal) => {
     const confirm = modal.querySelector('[data-confirm]');
-    confirm.addEventListener('click', async () => {
+    const confirmConnect = modal.querySelector('[data-confirm-connect]');
+    const runDelete = async (andConnect) => {
       confirm.disabled = true;
+      if (confirmConnect) confirmConnect.disabled = true;
       try {
         const response = await api('/api/delete', {
           method: 'POST',
@@ -2012,11 +2580,15 @@ function openDeleteTargets({ targets, labels, keyCount, lineSet, multiHost }) {
             },
           } : null,
         });
+        if (andConnect && connect) connectWithSpec(connect);
       } catch (error) {
         confirm.disabled = false;
+        if (confirmConnect) confirmConnect.disabled = false;
         handleApiError(error);
       }
-    });
+    };
+    confirm.addEventListener('click', () => runDelete(false));
+    if (confirmConnect) confirmConnect.addEventListener('click', () => runDelete(true));
   });
 }
 
@@ -2047,6 +2619,7 @@ function backupReasonLabel(meta) {
     case 'config-create': return t('config.backupReason.create');
     case 'config-edit': return t('config.backupReason.edit');
     case 'config-delete': return t('config.backupReason.delete');
+    case 'replace-key': return t('modal.backups.reason.replace-key');
     default: return t('modal.backups.reason.manual');
   }
 }
@@ -2274,6 +2847,7 @@ function closeModal() {
   document.body.classList.remove('modal-open');
   if (S.lastFocus && typeof S.lastFocus.focus === 'function') S.lastFocus.focus();
   S.lastFocus = null;
+  setTimeout(checkPendingFileChange, 0);
 }
 
 /* --------------------------------------------------------------- toast */

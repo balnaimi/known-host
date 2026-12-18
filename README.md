@@ -9,9 +9,11 @@
 
 A Linux-only native Electron desktop app for the two parts of SSH that collect stale state. Project website: [balnaimi.github.io/known-host](https://balnaimi.github.io/known-host/).
 
-- **`~/.ssh/known_hosts`** — search, verify live host keys, explain duplicate IPs, and remove stale entries.
-- **`~/.ssh/config`** — browse, add, edit, and delete `Host` blocks with a live preview.
-- **Desktop-first UI** — one window with a custom titlebar, sidebar navigation, light/dark themes, and safe backups.
+- **`~/.ssh/known_hosts`** — search, verify live host keys, explain duplicate IPs, review and replace changed keys safely, remove stale entries, and connect.
+- **`~/.ssh/config`** — browse, add, edit, and delete `Host` blocks with a live preview, and resolve effective settings with `ssh -G`.
+- **Connected workflow** — open SSH in your Linux terminal, copy the exact command, delete changed entries, and connect.
+- **SSH health checks** — inspect permissions, identity files, legacy algorithms, and `ssh-agent` without changing anything.
+- **Instant file refresh** — external changes to `known_hosts` or `config` are detected and reloaded while the view is idle.
 - **No external browser for the app UI** — Chromium and Node are bundled in the AppImage.
 - **Update checks** — checks GitHub Releases once on launch and on demand from the sidebar.
 
@@ -23,11 +25,11 @@ It is built for a common homelab problem: a server gets an old DHCP address, so 
 
 ## Download and run (Linux x86_64)
 
-The ready-to-use Linux AppImage is published on the [Releases page](https://github.com/balnaimi/known-host/releases/latest). It is Linux-only and it is not committed to Git because the single-file Electron bundle is about 108 MB, above GitHub's 100 MB file limit.
+The ready-to-use Linux AppImage is published on the [Releases page](https://github.com/balnaimi/known-host/releases/latest). It is Linux-only and it is not committed to Git because the single-file Electron bundle is about 110 MB, above GitHub's 100 MB file limit.
 
 ```bash
-chmod +x known-host-1.6.0-x86_64.AppImage
-./known-host-1.6.0-x86_64.AppImage
+chmod +x known-host-1.7.0-x86_64.AppImage
+./known-host-1.7.0-x86_64.AppImage
 ```
 
 - Opens a native window directly; the app UI does not load in a browser tab. Update release links open in your system browser.
@@ -37,7 +39,7 @@ chmod +x known-host-1.6.0-x86_64.AppImage
 - If FUSE is unavailable on your system:
 
 ```bash
-APPIMAGE_EXTRACT_AND_RUN=1 ./known-host-1.6.0-x86_64.AppImage
+APPIMAGE_EXTRACT_AND_RUN=1 ./known-host-1.7.0-x86_64.AppImage
 ```
 
 Requirements for the AppImage: x86_64 Linux and FUSE 2. Everything else is bundled. The app targets Node.js 24+ for development and for building from source. The AppImage bundles Electron 45.8.2 (Chromium 156, Node.js 24.24.0).
@@ -81,7 +83,7 @@ To add another language, add a locale file, include it in the loader in `public/
 
 `known_hosts` stores no dates or last-used timestamps, so the app cannot label an entry as "old" while that host still responds. It can, however, show the signals that matter:
 
-- **Changed** — the live check found a different host key at the same address. This usually means DHCP reassigned the IP. The result banner offers **Delete changed**.
+- **Changed** — the live check found a different host key at the same address. This usually means DHCP reassigned the IP. The result banner offers **Review changed**.
 - **No response** — `ssh-keyscan` received nothing from the address. The host may be off, removed, firewalled, or using a name that no longer resolves. The result banner offers **Show unreachable** and the filter bar adds a **No response** filter.
 - **Repeated IP** — the same key is stored for multiple IP addresses, a strong DHCP indicator.
 - **Hashed** — entries stored by `HashKnownHosts`. They cannot be scanned unless the name is known.
@@ -93,7 +95,7 @@ To add another language, add a locale file, include it in the loader in `public/
 1. Optionally search or filter first. The live check only scans visible entries.
 2. Press **Live check**.
 3. After the scan:
-   - use **Delete changed** for changed host keys where the IP now belongs to another machine;
+   - use **Review changed** to compare stored and current fingerprints, then replace a key, delete it, or delete and connect;
    - use **Show unreachable** or the **No response** filter for non-responding entries.
 4. Review the list. A switched-off server also counts as "no response", so do not delete everything blindly.
 5. Press **Select visible**, then **Delete selected**, or delete a single card.
@@ -105,7 +107,7 @@ To add another language, add a locale file, include it in the loader in `public/
 - Every delete creates a backup and shows an **Undo** action. Backups can also be restored from the **Backups** sidebar button.
 - A matching host key does not mean SSH login works. If the live check says **Match** but authentication fails, check the SSH config (`User`, `Port`, `IdentityFile`) instead of deleting `known_hosts`.
 - Hashed entries need a known host name before the app can reveal them; use the **Hashed** filter and remove only entries you no longer need.
-- Test entries in `~/.ssh/config` are removed from the **SSH config** tab; there is no connectivity scan for config blocks at this time.
+- The **SSH config** tab includes effective settings from `ssh -G` and an optional TCP reachability test. The test does not authenticate.
 
 ## `known_hosts` features
 
@@ -113,6 +115,9 @@ To add another language, add a locale file, include it in the loader in `public/
 - **Smart filters**: issues, repeated IPs, shared keys, hashed entries, invalid lines, changed keys, and no-response results after a live check.
 - **Per-host deletion**: when a line contains multiple host names (`a,b key`), deleting `a` leaves `b` intact.
 - **Live check** through `ssh-keyscan`: compares the key the server presents now with the stored key.
+- **Connect and Copy SSH command** for known hosts, including `Delete & connect` after a single-host deletion.
+- **Safe key review** before replacing a changed key, with stored and current fingerprints side by side.
+- **Immediate external changes**: a file watcher refreshes an idle view instead of waiting for a polling interval.
 - **DHCP detection**: groups fingerprints that appear on more than one IP. Click the "keys on several IPs" stat to isolate those cases.
 - **`HashKnownHosts` support**: hashed entries appear locked; search by the host name or IP to reveal matches.
 - **Automatic backup before every edit** and an immediate Undo action.
@@ -126,17 +131,54 @@ To add another language, add a locale file, include it in the loader in `public/
 - New hosts are inserted **before the first `Host *` or `Match`** block so their priority is not shadowed.
 - Duplicate aliases, invalid ports, and `Host`/`Match` lines inside the extra-options field are rejected.
 - View and copy the complete raw config file from the UI.
+- **Connect** and **Copy SSH command** for non-wildcard Host blocks.
+- **Effective settings** from `ssh -G` with an optional TCP reachability test.
 - `Include`, `Match`, and global options appear in a read-only panel and are not changed when hosts are edited.
 
 ![SSH config](docs/config.png)
 
 ![Host editor](docs/config-editor.png)
 
+## Connect from the app
+
+Each host and SSH config card has **Connect** and **Copy SSH command** buttons. Connect launches your normal Linux terminal with `ssh` and the current config file when a custom `KH_CONFIG_FILE` is in use. It does not embed a terminal, execute anything from the SSH config, or add keys automatically. If no terminal emulator is found, the command is copied instead.
+
+The terminal launcher prefers `KH_TERMINAL`, then `$TERMINAL`, then `xdg-terminal-exec`, then common terminals such as GNOME Console, GNOME Terminal, Ptyxis, Konsole, Xfce Terminal, Alacritty, Kitty, WezTerm, Foot, and xterm. Connect is available in the desktop AppImage; browser mode still offers Copy SSH command. The Delete confirmation for a single host includes **Delete & connect**.
+
+## Review and replace changed keys
+
+When a live check finds a changed key, the result banner offers **Review changed**, and each changed card has a clickable **Changed** status. The review dialog shows the stored fingerprints next to the keys the host presents now.
+
+- **Replace with current** writes the current keys, removes the old entries for that host, and creates a backup first. Other hosts on shared lines are preserved.
+- **Delete old** opens the normal deletion confirmation, including **Delete & connect** for a single host.
+- With multiple changed hosts, the review dialog also offers the bulk **Delete changed** action.
+
+No replacement happens automatically; every action is explicit.
+
+## SSH health
+
+The **SSH health** sidebar button runs read-only local checks and reports warnings with copyable fix commands where applicable:
+
+- access bits on the SSH directories and on `known_hosts` and `config`;
+- `IdentityFile` entries from the SSH config, grouped by path, including missing files and unsafe permissions;
+- `ssh-dss` entries in `known_hosts` and SSH config directives that enable `ssh-rsa` or `ssh-dss`;
+- session `ssh-agent` status and the number of loaded keys.
+
+It does not change permissions, files, or the agent and makes no network request.
+
+## Effective SSH settings and TCP test
+
+On a non-wildcard Host card, **Effective settings** runs `ssh -G` for that alias using the managed SSH config and shows OpenSSH's resolved values, including `HostName`, `User`, `Port`, `ProxyJump`, `IdentityFile`, and the full option list. **Test TCP** opens one TCP connection to the resolved host and port only when you press it. It does not authenticate and does not modify `known_hosts`.
+
+## Live file updates
+
+The internal server watches the directories of `known_hosts` and the SSH config. External changes are detected immediately through Server-Sent Events. If the active view is idle, it reloads and shows a short notice; if a scan or changed-key results are active, the app keeps that state and uses the existing external-change banner. A change that arrives while a modal is open is checked as soon as the modal closes. Writes still require a matching file checksum and always create a backup first.
+
 ## DHCP recovery scenario
 
 1. Press **Live check**. It scans only the entries currently visible (after search or filters).
 2. An entry marked **Changed** means the current key on the network differs from the stored key — usually another machine received the IP.
-3. Use **Delete changed** in the red banner, or delete entries individually.
+3. Use **Review changed** in the red banner, then replace the key, delete it, or delete and connect, or remove entries individually.
 4. The next SSH connection asks `yes/no` once and stores the correct key.
 
 A faster alternative is to search for the IP, inspect the key, and delete it.
@@ -161,7 +203,7 @@ A faster alternative is to search for the IP, inspect the key, and delete it.
 
 ## Settings
 
-Environment variables apply to both the desktop app and browser mode. Exported desktop launchers do not inherit custom variables automatically; launch from a terminal or set the files directly when you need overriding:
+Server environment variables apply to both the desktop app and browser mode. Exported desktop launchers do not inherit custom variables automatically; launch from a terminal or set the files directly when you need overriding. Terminal selection variables apply to the desktop app only:
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
@@ -172,17 +214,20 @@ Environment variables apply to both the desktop app and browser mode. Exported d
 | `KH_CONFIG_FILE` | `~/.ssh/config` | SSH config file |
 | `KH_BACKUP_DIR` | `~/.ssh/known_hosts-backups` | Backup directory |
 | `KH_MAX_BACKUPS` | `40` | Backups kept per file |
+| `KH_TERMINAL` | Auto-detect | Terminal executable used by Connect |
+| `TERMINAL` | Auto-detect | Desktop terminal fallback when `KH_TERMINAL` is unset |
 
 Example:
 
 ```bash
-KH_HOME=/tmp/kh-demo KH_MAX_BACKUPS=100 ./known-host-1.6.0-x86_64.AppImage
+KH_HOME=/tmp/kh-demo KH_MAX_BACKUPS=100 ./known-host-1.7.0-x86_64.AppImage
 ```
 
 ## Security notes
 
 - The desktop app listens on `127.0.0.1` on a random port, uses Electron `contextIsolation` and renderer sandboxing, and opens no external links except the allowlisted GitHub release page from the update banner. It does not load remote content inside the app window.
 - At launch, and when you press **Check for updates**, the app makes a read-only request to GitHub's public latest-release endpoint. Update checks send no SSH data, keys, or telemetry.
+- Live checks run `ssh-keyscan` against visible hosts, TCP tests connect to the resolved host and port, and Connect starts an SSH session; all three happen only when you trigger them. SSH health checks and `ssh -G` are local and make no network request.
 - Browser mode has no authentication. Keep `KH_HOST=127.0.0.1` (the default) and do not expose it to the internet.
 - Using `KH_HOST=0.0.0.0` for phone access in browser mode opens it to every device on the network.
 - The app needs write access to `known_hosts` and `config`. If either file is read-only, a banner appears and writes are disabled.
@@ -223,7 +268,7 @@ npm install
 
 - The script uses `node_modules/electron/dist`, or you can pass `ELECTRON_DIST=/path/to/electron/dist`.
 - It uses a cached `appimagetool` in `.cache/` or downloads one if missing.
-- Output: `dist/known-host-1.6.0-x86_64.AppImage` and its `.sha256` checksum.
+- Output: `dist/known-host-1.7.0-x86_64.AppImage` and its `.sha256` checksum.
 - Electron is pinned to version 45.8.2 in `package.json`. `npm install` runs the package's `postinstall` hook to download the Electron runtime.
 
 ## Release process
@@ -236,8 +281,8 @@ The [Release workflow](.github/workflows/release.yml) publishes a GitHub release
 4. Tag the commit and push the tag.
 
 ```bash
-git tag -a v1.6.0 -m "known-host 1.6.0"
-git push origin v1.6.0
+git tag -a v1.7.0 -m "known-host 1.7.0"
+git push origin v1.7.0
 ```
 
 The workflow verifies that the tag matches `package.json`, installs Electron, runs the tests, builds the AppImage, extracts the matching `CHANGELOG.md` section as the release notes, and uploads both the AppImage and its `.sha256` file to the GitHub release. It fails if the changelog section for the tag version is missing. The [Tests workflow](.github/workflows/ci.yml) runs the suite on Node 24 and 26 for pushes and pull requests, and release builds use Node 26.
@@ -248,19 +293,22 @@ The workflow verifies that the tag matches `package.json`, installs Electron, ru
 npm test
 ```
 
-Tests cover both file parsers, exact-token deletion, CRLF endings, hashed HMAC entries, SSH config block editing, duplicate prevention, insertion before `Host *`/`Match`, backup and restore, stale-write rejection (409), localization integrity for the app and the project website, update-check version and release parsing, and release-note extraction from `CHANGELOG.md`.
+Tests cover both file parsers, exact-token deletion, CRLF endings, hashed HMAC entries, SSH config block editing, duplicate prevention, insertion before `Host *`/`Match`, backup and restore, stale-write rejection (409), safe key replacement, SSH health checks, `ssh -G` resolution, TCP probes, terminal argument handling, SSE file notifications, localization integrity for the app and the project website, update-check version and release parsing, and release-note extraction from `CHANGELOG.md`.
 
 ## Project structure
 
 ```text
 electron/main.cjs       Electron window, hidden menu, IPC, server lifecycle
-electron/preload.cjs    Narrow window-control bridge
-server.mjs              Internal HTTP server and JSON API
+electron/preload.cjs    Narrow window-control and terminal-launch bridge
+electron/terminal.cjs   Linux terminal detection and SSH launch arguments
+server.mjs              Internal HTTP server, JSON API, SSE file events
 lib/known-hosts.mjs     known_hosts parsing, grouping, fingerprints, exact deletion
 lib/ssh-config.mjs      SSH config parsing and safe Host-block editing
 lib/names.mjs           Names from ~/.ssh/config and /etc/hosts
 lib/store.mjs           Backups, atomic writes, restore (per-file prefix)
 lib/scan.mjs            Bounded parallel ssh-keyscan checks
+lib/health.mjs          Read-only SSH permission, key, and agent checks
+lib/ssh-tools.mjs       ssh -G resolution and TCP reachability probes
 lib/release-notes.mjs   Extract one version's release notes from CHANGELOG.md
 lib/updates.mjs         GitHub release lookup and version comparison
 public/                 UI (HTML, CSS, JS, no framework)

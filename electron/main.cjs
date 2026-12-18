@@ -4,6 +4,7 @@ const { app, BrowserWindow, Menu, dialog, ipcMain, screen, shell } = require('el
 const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
+const { launchSsh } = require('./terminal.cjs');
 
 const APP_NAME = 'known-host';
 const ROOT = path.join(__dirname, '..');
@@ -191,6 +192,11 @@ ipcMain.on('window:close', (event) => {
   windowFromEvent(event)?.close();
 });
 ipcMain.handle('window:is-maximized', (event) => Boolean(windowFromEvent(event)?.isMaximized()));
+
+ipcMain.handle('app:connect-ssh', async (event, request) => {
+  if (!windowFromEvent(event)) return { ok: false, error: 'bad-window' };
+  return launchSsh(request || {});
+});
 
 ipcMain.handle('app:open-external', async (event, target) => {
   if (!windowFromEvent(event)) return false;

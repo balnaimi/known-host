@@ -39,6 +39,14 @@ test('release notes for 1.4.1 mention the transparent icon fix', async () => {
   assert.match(notes, /compare\/v1\.4\.0\.\.\.v1\.4\.1/);
 });
 
+test('release notes for 1.7.0 describe the new connection and diagnostics tools', async () => {
+  const notes = extractReleaseNotes(await changelog(), '1.7.0');
+  assert.match(notes, /Connect to a host/);
+  assert.match(notes, /ssh -G/);
+  assert.match(notes, /Server-Sent Events/);
+  assert.match(notes, /compare\/v1\.6\.0\.\.\.v1\.7\.0/);
+});
+
 test('release notes for 1.6.0 mention the Electron and Node updates', async () => {
   const notes = extractReleaseNotes(await changelog(), '1.6.0');
   assert.match(notes, /Electron runtime from 44\.0\.0 to 45\.8\.2/);

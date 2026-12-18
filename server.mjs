@@ -8,13 +8,15 @@
  *
  * The server only listens on loopback by default, serves static files and a
  * small JSON API. Its only automatic outbound request is the GitHub Releases
- * check used to look for a newer version of known-host. ssh-keyscan runs against
- * hosts only when the user presses "check". Nothing is executed from the SSH
- * config — it is parsed, validated and written back.
+ * check used to look for a newer version of known-host. Network activity from
+ * ssh-keyscan, the TCP probe, and (in the desktop app) Connect is triggered
+ * explicitly by the user. Nothing is executed from the SSH config — it is
+ * parsed, validated and written back.
  */
 
 import http from 'node:http';
 import fs from 'node:fs/promises';
+import { watch } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -30,9 +32,11 @@ import { applyHostChange, parseSshConfig } from './lib/ssh-config.mjs';
 import { FileStore } from './lib/store.mjs';
 import { isScannableHost, keyscanAvailable, scanHosts } from './lib/scan.mjs';
 import { checkForUpdate } from './lib/updates.mjs';
+import { inspectSshHealth } from './lib/health.mjs';
+import { checkTcp, runSshEffective } from './lib/ssh-tools.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
-const VERSION = '1.6.0';
+const VERSION = '1.7.0';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -443,6 +447,101 @@ async function handleScan(req, cfg, store) {
   };
 }
 
+async function handleReplaceKey(req, cfg, store, lock) {
+  const body = await readJsonBody(req);
+  return lock(async () => {
+    const host = typeof body.host === 'string' ? body.host.trim() : '';
+    if (!host || !isScannableHost(host)) {
+      const error = new Error('A valid host is required.');
+      error.code = 'bad-host';
+      error.status = 400;
+      throw error;
+    }
+    if (typeof body.expectedSha256 !== 'string' || !body.expectedSha256) {
+      const error = new Error('The current file checksum is required.');
+      error.code = 'missing-checksum';
+      error.status = 400;
+      throw error;
+    }
+    const inputKeys = Array.isArray(body.keys) ? body.keys : [];
+    if (!inputKeys.length || inputKeys.length > 16) {
+      const error = new Error('One to sixteen replacement keys are required.');
+      error.code = 'bad-keys';
+      error.status = 400;
+      throw error;
+    }
+    const keys = [];
+    const seen = new Set();
+    for (const item of inputKeys) {
+      const type = typeof item?.type === 'string' ? item.type.trim() : '';
+      const keyBase64 = typeof item?.keyBase64 === 'string' ? item.keyBase64.trim() : '';
+      if (!/^(?:ssh|ecdsa|sk)-[A-Za-z0-9.+@-]+$/.test(type) || !/^[A-Za-z0-9+/]+={0,2}$/.test(keyBase64)) {
+        const error = new Error('Invalid replacement key.');
+        error.code = 'bad-keys';
+        error.status = 400;
+        throw error;
+      }
+      const id = `${type}\u0000${keyBase64}`;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      keys.push({ type, keyBase64 });
+    }
+
+    const current = await store.readRequired();
+    if (!safeEqualString(body.expectedSha256, current.sha)) throw staleError('known_hosts');
+    const parsed = parseKnownHosts(current.text);
+    const targets = [];
+    for (const line of parsed.lines) {
+      if (line.kind === 'entry' && line.hosts.some((entry) => !entry.hashed && entry.text === host)) {
+        targets.push({ line: line.no, host });
+      }
+    }
+    if (!targets.length) {
+      const error = new Error(`No stored entries were found for ${host}.`);
+      error.code = 'host-not-found';
+      error.status = 404;
+      throw error;
+    }
+
+    const result = applyDeletes(parsed, targets);
+    const eol = parsed.eol;
+    let nextText = result.text;
+    if (nextText && !nextText.endsWith(eol)) nextText += eol;
+    nextText += keys.map((key) => `${host} ${key.type} ${key.keyBase64}`).join(eol) + eol;
+
+    const backup = await store.write(current, nextText, {
+      reason: 'replace-key',
+      names: [host],
+      keyTypes: keys.map((key) => key.type),
+      removedLines: result.removedLines,
+    });
+    const state = await buildState(cfg, store);
+    return {
+      ok: true,
+      host,
+      replaced: { lines: result.removedLines, keys: keys.length },
+      backup,
+      state,
+    };
+  });
+}
+
+async function handleEffective(req, cfg) {
+  const body = await readJsonBody(req);
+  return {
+    ok: true,
+    ...(runSshEffective({ alias: body.alias, configFile: cfg.configFile })),
+  };
+}
+
+async function handleTcpCheck(req) {
+  const body = await readJsonBody(req);
+  return {
+    ok: true,
+    ...(await checkTcp({ host: body.host, port: body.port })),
+  };
+}
+
 async function serveStatic(req, res, pathname, cfg) {
   const relative = pathname === '/' ? 'index.html' : decodeURIComponent(pathname).replace(/^\/+/, '');
   const file = path.resolve(cfg.publicDir, relative);
@@ -504,6 +603,93 @@ export async function startServer(options = {}) {
     return run;
   };
 
+  const sseClients = new Map();
+  const broadcastFiles = (targets) => {
+    const unique = [...new Set(targets)];
+    if (!unique.length) return;
+    const payload = `event: files\ndata: ${JSON.stringify({ targets: unique })}\n\n`;
+    for (const res of sseClients.keys()) {
+      if (res.writableEnded) continue;
+      try {
+        res.write(payload);
+      } catch {
+        /* The connection cleanup handler removes dead clients. */
+      }
+    }
+  };
+
+  const watchers = [];
+  const watcherTargets = new Map();
+  const addWatchTarget = (file, target) => {
+    const dir = path.dirname(file);
+    const base = path.basename(file);
+    let names = watcherTargets.get(dir);
+    if (!names) {
+      names = new Map();
+      watcherTargets.set(dir, names);
+    }
+    let targets = names.get(base);
+    if (!targets) {
+      targets = new Set();
+      names.set(base, targets);
+    }
+    targets.add(target);
+  };
+  addWatchTarget(cfg.file, 'known_hosts');
+  addWatchTarget(cfg.configFile, 'config');
+  const pendingWatch = new Map();
+  const scheduleWatch = (target) => {
+    clearTimeout(pendingWatch.get(target));
+    const timer = setTimeout(() => {
+      pendingWatch.delete(target);
+      broadcastFiles([target]);
+    }, 120);
+    timer.unref?.();
+    pendingWatch.set(target, timer);
+  };
+  for (const [dir, names] of watcherTargets) {
+    try {
+      const watcher = watch(dir, { persistent: false }, (_event, filename) => {
+        if (!filename) {
+          for (const targets of names.values()) {
+            for (const target of targets) scheduleWatch(target);
+          }
+          return;
+        }
+        const targets = names.get(String(filename));
+        if (!targets) return;
+        for (const target of targets) scheduleWatch(target);
+      });
+      watcher.on('error', () => {});
+      watchers.push(watcher);
+    } catch {
+      /* The browser fallback still detects changes if watching is unavailable. */
+    }
+  }
+  const closeSse = () => {
+    for (const [res, heartbeat] of [...sseClients]) {
+      clearInterval(heartbeat);
+      try {
+        res.end();
+      } catch {
+        /* already closed */
+      }
+    }
+    sseClients.clear();
+  };
+  const closeWatchers = () => {
+    for (const timer of pendingWatch.values()) clearTimeout(timer);
+    pendingWatch.clear();
+    for (const watcher of watchers) {
+      try {
+        watcher.close();
+      } catch {
+        /* already closed */
+      }
+    }
+    watchers.length = 0;
+  };
+
   const server = http.createServer(async (req, res) => {
     try {
       if (!hostHeaderAllowed(cfg, req)) {
@@ -528,6 +714,39 @@ export async function startServer(options = {}) {
         } catch {
           sendJson(res, 502, { ok: false, error: 'update-check-failed', message: 'Could not check for updates.' });
         }
+        return;
+      }
+      if (req.method === 'GET' && pathname === '/api/events') {
+        res.writeHead(200, {
+          'content-type': 'text/event-stream; charset=utf-8',
+          'cache-control': 'no-cache, no-transform',
+          connection: 'keep-alive',
+          'x-accel-buffering': 'no',
+          'x-content-type-options': 'nosniff',
+        });
+        res.write(': connected\n\n');
+        const heartbeat = setInterval(() => {
+          if (!res.writableEnded) res.write(': ping\n\n');
+        }, 15000);
+        heartbeat.unref?.();
+        sseClients.set(res, heartbeat);
+        const cleanup = () => {
+          clearInterval(heartbeat);
+          sseClients.delete(res);
+        };
+        req.on('close', cleanup);
+        res.on('error', cleanup);
+        return;
+      }
+      if (req.method === 'GET' && pathname === '/api/health') {
+        sendJson(res, 200, {
+          ok: true,
+          ...(await inspectSshHealth({
+            home: cfg.home,
+            knownHostsPath: cfg.file,
+            configPath: cfg.configFile,
+          })),
+        });
         return;
       }
       if (req.method === 'GET' && pathname === '/api/state') {
@@ -597,6 +816,18 @@ export async function startServer(options = {}) {
           sendJson(res, 200, await handleScan(req, cfg, store));
           return;
         }
+        if (pathname === '/api/replace-key') {
+          sendJson(res, 200, await handleReplaceKey(req, cfg, store, lock));
+          return;
+        }
+        if (pathname === '/api/ssh/effective') {
+          sendJson(res, 200, await handleEffective(req, cfg));
+          return;
+        }
+        if (pathname === '/api/ssh/tcp-check') {
+          sendJson(res, 200, await handleTcpCheck(req));
+          return;
+        }
       }
 
       if (req.method === 'GET' || req.method === 'HEAD') {
@@ -638,6 +869,8 @@ export async function startServer(options = {}) {
         done = true;
         resolve();
       };
+      closeSse();
+      closeWatchers();
       server.close(finish);
       server.closeIdleConnections?.();
       setTimeout(() => {

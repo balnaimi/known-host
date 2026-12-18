@@ -33,6 +33,7 @@
     <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><path d="M12 7.6h.01"/></symbol>
     <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></symbol>
     <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="16" rx="2.5"/><path d="m7 9.5 3 2.5-3 2.5"/><path d="M13 15h4"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M18 7h2M4 17h2M11 17h9"/><circle cx="15.5" cy="7" r="2.2"/><circle cx="8.5" cy="17" r="2.2"/></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></symbol>
     <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
@@ -101,6 +102,11 @@
             <span class="navlabel" data-i18n="actions.backups">Backups</span>
             <span class="navbadge" id="backupCount">0</span>
           </button>
+          <button type="button" class="navitem" id="healthBtn" data-i18n-title="actions.healthTitle">
+            <svg class="icon"><use href="#i-shield"/></svg>
+            <span class="navlabel" data-i18n="actions.health">SSH health</span>
+            <span class="navbadge" id="healthBadge" hidden></span>
+          </button>
           <button type="button" class="navitem update-nav" id="updateBtn" data-i18n-title="actions.updateTitle">
             <svg class="icon"><use href="#i-refresh"/></svg>
             <span class="navlabel" data-i18n="actions.update">Check for updates</span>
@@ -113,7 +119,7 @@
             <span class="statusdot"></span>
             <span data-i18n="sidebar.local">Local-first</span>
           </div>
-          <span class="version" id="versionLabel">v1.6.0</span>
+          <span class="version" id="versionLabel">v1.7.0</span>
         </div>
       </aside>
 

@@ -4,6 +4,22 @@ All notable changes to known-host are documented here. Versions follow Semantic 
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-19
+
+### Added
+
+- Connect to a host or SSH config alias in the system terminal, copy the exact SSH command, and choose Delete & connect after a single-host deletion.
+- Review changed live keys with stored and current fingerprints; replace the old key with a backup, delete it, or connect afterward.
+- SSH health checks for directory and file permissions, IdentityFile entries, legacy algorithms, and ssh-agent, with copyable chmod suggestions.
+- Effective SSH settings via ssh -G on each Host card, plus a manual TCP reachability test.
+- Instant file monitoring for known_hosts and SSH config through Server-Sent Events; idle views reload automatically when files change externally.
+
+### Changed
+
+- The changed-key scan banner now opens key review instead of immediately offering bulk deletion; bulk deletion remains available in the review dialog.
+- Terminal launching honors KH_TERMINAL, then $TERMINAL, then xdg-terminal-exec and common Linux terminals.
+- README and website describe the new tools and their network behavior.
+
 ## [1.6.0] - 2026-12-18
 
 ### Changed

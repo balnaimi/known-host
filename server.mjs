@@ -32,7 +32,7 @@ import { isScannableHost, keyscanAvailable, scanHosts } from './lib/scan.mjs';
 import { checkForUpdate } from './lib/updates.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
-const VERSION = '1.5.0';
+const VERSION = '1.6.0';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',

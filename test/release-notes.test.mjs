@@ -39,6 +39,13 @@ test('release notes for 1.4.1 mention the transparent icon fix', async () => {
   assert.match(notes, /compare\/v1\.4\.0\.\.\.v1\.4\.1/);
 });
 
+test('release notes for 1.6.0 mention the Electron and Node updates', async () => {
+  const notes = extractReleaseNotes(await changelog(), '1.6.0');
+  assert.match(notes, /Electron runtime from 44\.0\.0 to 45\.8\.2/);
+  assert.match(notes, /Node 24 and 26/);
+  assert.match(notes, /compare\/v1\.5\.0\.\.\.v1\.6\.0/);
+});
+
 test('release notes for 1.5.0 mention update checking', async () => {
   const notes = extractReleaseNotes(await changelog(), '1.5.0');
   assert.match(notes, /Automatic update check/);

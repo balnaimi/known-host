@@ -4,6 +4,15 @@ All notable changes to known-host are documented here. Versions follow Semantic 
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-18
+
+### Changed
+
+- Updated the Electron runtime from 44.0.0 to 45.8.2, which bundles Chromium 156 and Node.js 24.24.0.
+- Updated GitHub Actions to current stable releases: actions/checkout v7.0.1, actions/setup-node v7.2.0, and softprops/action-gh-release v3.0.6.
+- Development now requires Node.js 24 or newer; CI tests Node 24 and 26, and release builds use Node 26.
+- Updated the README and website to describe Electron 45 and Node 24+.
+
 ## [1.5.0] - 2026-12-16
 
 ### Added

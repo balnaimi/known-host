@@ -1,11 +1,11 @@
 {
   "name": "known-host",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "private": true,
   "type": "module",
   "description": "known-host — Linux-only native desktop app for known_hosts and SSH config",
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=24.0.0"
   },
   "os": [
     "linux"
@@ -20,7 +20,7 @@
   "productName": "known-host",
   "main": "electron/main.cjs",
   "devDependencies": {
-    "electron": "44.0.0"
+    "electron": "45.8.2"
   },
   "license": "MIT",
   "author": "balnaimi",

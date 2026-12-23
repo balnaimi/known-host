@@ -18,7 +18,7 @@ die() { printf 'Error: %s\n' "$*" >&2; exit 1; }
 
 [ -x "$ELECTRON_DIST/electron" ] || die "Electron not found at $ELECTRON_DIST/electron. Run 'npm install' or set ELECTRON_DIST."
 [ -f "$ICON" ] || die "Icon missing: $ICON"
-for f in package.json server.mjs LICENSE electron/main.cjs electron/preload.cjs electron/icon.png \
+for f in package.json server.mjs LICENSE NOTICE electron/main.cjs electron/preload.cjs electron/icon.png \
          packaging/AppRun packaging/known-host.desktop; do
   [ -f "$f" ] || die "Missing $f"
 done
@@ -45,9 +45,9 @@ fi
 say "Copying known-host"
 APP_ROOT="$APP_DIR/resources/app"
 mkdir -p "$APP_ROOT"
-cp package.json server.mjs LICENSE "$APP_ROOT/"
+cp package.json server.mjs LICENSE NOTICE "$APP_ROOT/"
 cp -R electron lib public "$APP_ROOT/"
-cp LICENSE "$APPDIR/usr/share/licenses/$APP_NAME/LICENSE"
+cp LICENSE NOTICE "$APPDIR/usr/share/licenses/$APP_NAME/"
 
 say "Writing AppRun, desktop entry and icons"
 cp packaging/AppRun "$APPDIR/AppRun"

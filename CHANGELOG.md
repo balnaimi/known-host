@@ -4,6 +4,8 @@ All notable changes to known-host are documented here. Versions follow Semantic 
 
 ## [Unreleased]
 
+- Use the canonical GPL-3.0 text in `LICENSE` and move the project-specific copyright and "or later" grant to `NOTICE`, so GitHub identifies the license correctly.
+
 ## [1.7.1] - 2026-12-23
 
 ### Changed

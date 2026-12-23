@@ -329,4 +329,4 @@ CHANGELOG.md            Human-written release notes, one section per version
 
 ## License
 
-[GPL-3.0-or-later](LICENSE). Releases up to 1.7.0 remain available under their original MIT license. Screenshots use synthetic data.
+[GPL-3.0-or-later](LICENSE); see also [NOTICE](NOTICE). Releases up to 1.7.0 remain available under their original MIT license. Screenshots use synthetic data.

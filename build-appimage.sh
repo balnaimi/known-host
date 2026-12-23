@@ -18,7 +18,7 @@ die() { printf 'Error: %s\n' "$*" >&2; exit 1; }
 
 [ -x "$ELECTRON_DIST/electron" ] || die "Electron not found at $ELECTRON_DIST/electron. Run 'npm install' or set ELECTRON_DIST."
 [ -f "$ICON" ] || die "Icon missing: $ICON"
-for f in package.json server.mjs electron/main.cjs electron/preload.cjs electron/icon.png \
+for f in package.json server.mjs LICENSE electron/main.cjs electron/preload.cjs electron/icon.png \
          packaging/AppRun packaging/known-host.desktop; do
   [ -f "$f" ] || die "Missing $f"
 done
@@ -26,7 +26,8 @@ done
 say "Cleaning build directory"
 rm -rf "$APPDIR"
 mkdir -p "$ROOT/dist" "$APPDIR/usr/share/applications" \
-         "$APPDIR/usr/share/icons/hicolor/512x512/apps"
+         "$APPDIR/usr/share/icons/hicolor/512x512/apps" \
+         "$APPDIR/usr/share/licenses/$APP_NAME"
 
 say "Copying Electron $(cat "$ELECTRON_DIST/version")"
 APP_DIR="$APPDIR/usr/lib/$APP_NAME"
@@ -44,8 +45,9 @@ fi
 say "Copying known-host"
 APP_ROOT="$APP_DIR/resources/app"
 mkdir -p "$APP_ROOT"
-cp package.json server.mjs "$APP_ROOT/"
+cp package.json server.mjs LICENSE "$APP_ROOT/"
 cp -R electron lib public "$APP_ROOT/"
+cp LICENSE "$APPDIR/usr/share/licenses/$APP_NAME/LICENSE"
 
 say "Writing AppRun, desktop entry and icons"
 cp packaging/AppRun "$APPDIR/AppRun"

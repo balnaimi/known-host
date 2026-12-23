@@ -4,7 +4,7 @@
 [![Latest release](https://img.shields.io/github/v/release/balnaimi/known-host)](https://github.com/balnaimi/known-host/releases/latest)
 [![Changelog](https://img.shields.io/badge/changelog-view-4f8ff7)](CHANGELOG.md)
 [![Platform](https://img.shields.io/badge/platform-Linux%20only-f5b942)](#download-and-run-linux-x86_64)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-blue.svg)](LICENSE)
 [![Website](https://img.shields.io/badge/website-live-4f8ff7)](https://balnaimi.github.io/known-host/)
 
 A Linux-only native Electron desktop app for the two parts of SSH that collect stale state. Project website: [balnaimi.github.io/known-host](https://balnaimi.github.io/known-host/).
@@ -28,8 +28,8 @@ It is built for a common homelab problem: a server gets an old DHCP address, so 
 The ready-to-use Linux AppImage is published on the [Releases page](https://github.com/balnaimi/known-host/releases/latest). It is Linux-only and it is not committed to Git because the single-file Electron bundle is about 110 MB, above GitHub's 100 MB file limit.
 
 ```bash
-chmod +x known-host-1.7.0-x86_64.AppImage
-./known-host-1.7.0-x86_64.AppImage
+chmod +x known-host-1.7.1-x86_64.AppImage
+./known-host-1.7.1-x86_64.AppImage
 ```
 
 - Opens a native window directly; the app UI does not load in a browser tab. Update release links open in your system browser.
@@ -39,7 +39,7 @@ chmod +x known-host-1.7.0-x86_64.AppImage
 - If FUSE is unavailable on your system:
 
 ```bash
-APPIMAGE_EXTRACT_AND_RUN=1 ./known-host-1.7.0-x86_64.AppImage
+APPIMAGE_EXTRACT_AND_RUN=1 ./known-host-1.7.1-x86_64.AppImage
 ```
 
 Requirements for the AppImage: x86_64 Linux and FUSE 2. Everything else is bundled. The app targets Node.js 24+ for development and for building from source. The AppImage bundles Electron 45.8.2 (Chromium 156, Node.js 24.24.0).
@@ -220,7 +220,7 @@ Server environment variables apply to both the desktop app and browser mode. Exp
 Example:
 
 ```bash
-KH_HOME=/tmp/kh-demo KH_MAX_BACKUPS=100 ./known-host-1.7.0-x86_64.AppImage
+KH_HOME=/tmp/kh-demo KH_MAX_BACKUPS=100 ./known-host-1.7.1-x86_64.AppImage
 ```
 
 ## Security notes
@@ -268,7 +268,7 @@ npm install
 
 - The script uses `node_modules/electron/dist`, or you can pass `ELECTRON_DIST=/path/to/electron/dist`.
 - It uses a cached `appimagetool` in `.cache/` or downloads one if missing.
-- Output: `dist/known-host-1.7.0-x86_64.AppImage` and its `.sha256` checksum.
+- Output: `dist/known-host-1.7.1-x86_64.AppImage` and its `.sha256` checksum.
 - Electron is pinned to version 45.8.2 in `package.json`. `npm install` runs the package's `postinstall` hook to download the Electron runtime.
 
 ## Release process
@@ -281,8 +281,8 @@ The [Release workflow](.github/workflows/release.yml) publishes a GitHub release
 4. Tag the commit and push the tag.
 
 ```bash
-git tag -a v1.7.0 -m "known-host 1.7.0"
-git push origin v1.7.0
+git tag -a v1.7.1 -m "known-host 1.7.1"
+git push origin v1.7.1
 ```
 
 The workflow verifies that the tag matches `package.json`, installs Electron, runs the tests, builds the AppImage, extracts the matching `CHANGELOG.md` section as the release notes, and uploads both the AppImage and its `.sha256` file to the GitHub release. It fails if the changelog section for the tag version is missing. The [Tests workflow](.github/workflows/ci.yml) runs the suite on Node 24 and 26 for pushes and pull requests, and release builds use Node 26.
@@ -329,4 +329,4 @@ CHANGELOG.md            Human-written release notes, one section per version
 
 ## License
 
-[MIT](LICENSE). Screenshots use synthetic data.
+[GPL-3.0-or-later](LICENSE). Releases up to 1.7.0 remain available under their original MIT license. Screenshots use synthetic data.

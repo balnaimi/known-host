@@ -36,7 +36,7 @@ import { inspectSshHealth } from './lib/health.mjs';
 import { checkTcp, runSshEffective } from './lib/ssh-tools.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
-const VERSION = '1.7.0';
+const VERSION = '1.7.1';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',

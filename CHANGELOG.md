@@ -4,6 +4,16 @@ All notable changes to known-host are documented here. Versions follow Semantic 
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-23
+
+### Changed
+
+- Relicensed known-host under the GNU General Public License, version 3 or later (GPL-3.0-or-later).
+- Updated the README, project website, and package metadata for the new license.
+- Bundled the full GPL license text with the AppImage.
+
+Releases up to 1.7.0 remain available under the MIT License.
+
 ## [1.7.0] - 2026-12-19
 
 ### Added

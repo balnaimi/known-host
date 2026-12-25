@@ -14,6 +14,7 @@ A Linux-only native Electron desktop app for the two parts of SSH that collect s
 - **Connected workflow** — open SSH in your Linux terminal, copy the exact command, delete changed entries, and connect.
 - **SSH health checks** — inspect permissions, identity files, legacy algorithms, and `ssh-agent` without changing anything.
 - **Instant file refresh** — external changes to `known_hosts` or `config` are detected and reloaded while the view is idle.
+- **Built-in user guide** — open a bilingual guide from the sidebar or press F1.
 - **No external browser for the app UI** — Chromium and Node are bundled in the AppImage.
 - **Update checks** — checks GitHub Releases once on launch and on demand from the sidebar.
 
@@ -28,8 +29,8 @@ It is built for a common homelab problem: a server gets an old DHCP address, so 
 The ready-to-use Linux AppImage is published on the [Releases page](https://github.com/balnaimi/known-host/releases/latest). It is Linux-only and it is not committed to Git because the single-file Electron bundle is about 110 MB, above GitHub's 100 MB file limit.
 
 ```bash
-chmod +x known-host-1.7.1-x86_64.AppImage
-./known-host-1.7.1-x86_64.AppImage
+chmod +x known-host-1.8.0-x86_64.AppImage
+./known-host-1.8.0-x86_64.AppImage
 ```
 
 - Opens a native window directly; the app UI does not load in a browser tab. Update release links open in your system browser.
@@ -39,7 +40,7 @@ chmod +x known-host-1.7.1-x86_64.AppImage
 - If FUSE is unavailable on your system:
 
 ```bash
-APPIMAGE_EXTRACT_AND_RUN=1 ./known-host-1.7.1-x86_64.AppImage
+APPIMAGE_EXTRACT_AND_RUN=1 ./known-host-1.8.0-x86_64.AppImage
 ```
 
 Requirements for the AppImage: x86_64 Linux and FUSE 2. Everything else is bundled. The app targets Node.js 24+ for development and for building from source. The AppImage bundles Electron 45.8.2 (Chromium 156, Node.js 24.24.0).
@@ -56,15 +57,23 @@ The update request is a read-only HTTPS GET to `api.github.com`; it sends no SSH
 - Sidebar navigation with live counts for `known_hosts`, `SSH config`, and backups.
 - Light and dark themes, controlled from the sun/moon button.
 - English (default) and Arabic (RTL) interfaces, controlled from the language button.
+- Built-in English and Arabic user guide from the System sidebar (F1).
 - The window has a 1040×700 minimum size, and remembers the last view and sort order.
 
 ![Light theme](docs/desktop-light.png)
 
 ### Keyboard
 
+- `F1` — open the user guide.
 - `/` — focus search.
 - `Esc` — close the active modal or clear focus.
 - `Ctrl+C`, `Ctrl+V`, and `Ctrl+A` work in inputs through Electron's hidden Edit menu.
+
+## User guide
+
+The **User guide** button in the System sidebar (or **F1**) opens the built-in guide. It covers the window, `known_hosts`, live checks and changed keys, connecting, SSH config, SSH health, backups, privacy, and troubleshooting. The guide is available in English and Arabic; its text lives with the rest of the UI copy in `public/locales/en.json` and `public/locales/ar.json`.
+
+![User guide](docs/guide.png)
 
 ## Localization
 
@@ -220,7 +229,7 @@ Server environment variables apply to both the desktop app and browser mode. Exp
 Example:
 
 ```bash
-KH_HOME=/tmp/kh-demo KH_MAX_BACKUPS=100 ./known-host-1.7.1-x86_64.AppImage
+KH_HOME=/tmp/kh-demo KH_MAX_BACKUPS=100 ./known-host-1.8.0-x86_64.AppImage
 ```
 
 ## Security notes
@@ -268,7 +277,7 @@ npm install
 
 - The script uses `node_modules/electron/dist`, or you can pass `ELECTRON_DIST=/path/to/electron/dist`.
 - It uses a cached `appimagetool` in `.cache/` or downloads one if missing.
-- Output: `dist/known-host-1.7.1-x86_64.AppImage` and its `.sha256` checksum.
+- Output: `dist/known-host-1.8.0-x86_64.AppImage` and its `.sha256` checksum.
 - Electron is pinned to version 45.8.2 in `package.json`. `npm install` runs the package's `postinstall` hook to download the Electron runtime.
 
 ## Release process
@@ -281,8 +290,8 @@ The [Release workflow](.github/workflows/release.yml) publishes a GitHub release
 4. Tag the commit and push the tag.
 
 ```bash
-git tag -a v1.7.1 -m "known-host 1.7.1"
-git push origin v1.7.1
+git tag -a v1.8.0 -m "known-host 1.8.0"
+git push origin v1.8.0
 ```
 
 The workflow verifies that the tag matches `package.json`, installs Electron, runs the tests, builds the AppImage, extracts the matching `CHANGELOG.md` section as the release notes, and uploads both the AppImage and its `.sha256` file to the GitHub release. It fails if the changelog section for the tag version is missing. The [Tests workflow](.github/workflows/ci.yml) runs the suite on Node 24 and 26 for pushes and pull requests, and release builds use Node 26.
@@ -293,7 +302,7 @@ The workflow verifies that the tag matches `package.json`, installs Electron, ru
 npm test
 ```
 
-Tests cover both file parsers, exact-token deletion, CRLF endings, hashed HMAC entries, SSH config block editing, duplicate prevention, insertion before `Host *`/`Match`, backup and restore, stale-write rejection (409), safe key replacement, SSH health checks, `ssh -G` resolution, TCP probes, terminal argument handling, SSE file notifications, localization integrity for the app and the project website, update-check version and release parsing, and release-note extraction from `CHANGELOG.md`.
+Tests cover both file parsers, exact-token deletion, CRLF endings, hashed HMAC entries, SSH config block editing, duplicate prevention, insertion before `Host *`/`Match`, backup and restore, stale-write rejection (409), safe key replacement, SSH health checks, `ssh -G` resolution, TCP probes, terminal argument handling, SSE file notifications, the in-app user guide and its localization, license metadata, localization integrity for the app and the project website, update-check version and release parsing, and release-note extraction from `CHANGELOG.md`.
 
 ## Project structure
 

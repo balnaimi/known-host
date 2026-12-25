@@ -846,6 +846,49 @@ kbd {
 .tcp-result.is-ok { color: var(--success); background: var(--success-soft); border: 1px solid var(--success-line); }
 .tcp-result.is-fail { color: var(--danger); background: var(--danger-soft); border: 1px solid var(--danger-line); }
 
+.modal-host.guide { width: min(960px, 100%); overflow: hidden; }
+.modal-host.guide .modal { display: flex; flex-direction: column; height: min(88vh, 820px); }
+.guide-close { margin-inline-start: auto; }
+.guide-layout {
+  display: grid; grid-template-columns: 188px minmax(0, 1fr); gap: 18px;
+  flex: 1; min-height: 0; margin-top: 12px;
+}
+.guide-toc {
+  display: flex; flex-direction: column; gap: 4px; overflow: auto;
+  padding-inline-end: 10px; border-inline-end: 1px solid var(--border);
+}
+.guide-toc-item {
+  min-height: 30px; padding: 6px 9px; border: 1px solid transparent; border-radius: 7px;
+  background: transparent; color: var(--muted); font-size: 10px; font-weight: 600;
+  text-align: start; line-height: 1.45;
+}
+.guide-toc-item:hover { color: var(--text); border-color: var(--border); background: var(--surface-2); }
+.guide-content { overflow: auto; min-height: 0; padding-inline-end: 4px; }
+.guide-section { padding-top: 0; scroll-margin-top: 2px; }
+.guide-section + .guide-section { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--border); }
+.guide-section h4 { margin: 0; color: var(--text); font-size: 13.5px; font-weight: 700; line-height: 1.45; }
+.guide-section p { margin-top: 8px; color: var(--muted); font-size: 11.5px; line-height: 1.75; }
+.guide-section ul, .guide-section ol {
+  margin: 8px 0 0; padding-inline-start: 20px; color: var(--muted);
+  font-size: 11.5px; line-height: 1.72;
+}
+.guide-section li + li { margin-top: 4px; }
+.guide-section strong { color: var(--text); font-weight: 700; }
+.guide-section code {
+  padding: 1px 4px; border: 1px solid var(--border); border-radius: 5px;
+  background: var(--surface-2); color: var(--text); font-family: var(--font-mono);
+  font-size: 10px; direction: ltr; unicode-bidi: isolate;
+}
+
+@media (max-width: 700px) {
+  .guide-layout { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); gap: 10px; }
+  .guide-toc {
+    flex-direction: row; flex-wrap: wrap; overflow: visible;
+    padding-inline-end: 0; padding-bottom: 8px;
+    border-inline-end: 0; border-bottom: 1px solid var(--border);
+  }
+}
+
 @media (max-width: 600px) {
   .keyreview-cols { grid-template-columns: 1fr; }
 }

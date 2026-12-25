@@ -34,6 +34,7 @@
     <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01"/></symbol>
     <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="16" rx="2.5"/><path d="m7 9.5 3 2.5-3 2.5"/><path d="M13 15h4"/></symbol>
     <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M18 7h2M4 17h2M11 17h9"/><circle cx="15.5" cy="7" r="2.2"/><circle cx="8.5" cy="17" r="2.2"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 19a2.5 2.5 0 0 1 2.5-2.5H20"/><path d="M8 7.5h8M8 11h6"/></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></symbol>
     <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
@@ -107,6 +108,10 @@
             <span class="navlabel" data-i18n="actions.health">SSH health</span>
             <span class="navbadge" id="healthBadge" hidden></span>
           </button>
+          <button type="button" class="navitem" id="guideBtn" data-i18n-title="actions.guideTitle" data-i18n-aria-label="actions.guideTitle">
+            <svg class="icon"><use href="#i-book"/></svg>
+            <span class="navlabel" data-i18n="actions.guide">User guide</span>
+          </button>
           <button type="button" class="navitem update-nav" id="updateBtn" data-i18n-title="actions.updateTitle">
             <svg class="icon"><use href="#i-refresh"/></svg>
             <span class="navlabel" data-i18n="actions.update">Check for updates</span>
@@ -119,7 +124,7 @@
             <span class="statusdot"></span>
             <span data-i18n="sidebar.local">Local-first</span>
           </div>
-          <span class="version" id="versionLabel">v1.7.1</span>
+          <span class="version" id="versionLabel">v1.8.0</span>
         </div>
       </aside>
 

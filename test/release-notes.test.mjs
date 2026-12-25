@@ -39,6 +39,13 @@ test('release notes for 1.4.1 mention the transparent icon fix', async () => {
   assert.match(notes, /compare\/v1\.4\.0\.\.\.v1\.4\.1/);
 });
 
+test('release notes for 1.8.0 describe the built-in user guide', async () => {
+  const notes = extractReleaseNotes(await changelog(), '1.8.0');
+  assert.match(notes, /Built-in user guide/);
+  assert.match(notes, /English and Arabic/);
+  assert.match(notes, /compare\/v1\.7\.1\.\.\.v1\.8\.0/);
+});
+
 test('release notes for 1.7.1 document the GPL relicensing', async () => {
   const notes = extractReleaseNotes(await changelog(), '1.7.1');
   assert.match(notes, /GPL-3\.0-or-later/);

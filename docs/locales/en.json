@@ -40,7 +40,7 @@
   "features.local.title": "Local by design",
   "features.local.body": "No cloud account, no telemetry, and no external browser for the app UI. The internal server listens only on loopback, and the AppImage carries its own Chromium. GitHub Releases is contacted automatically for update checks; live host checks, TCP tests, and Connect contact hosts only when you ask.",
   "features.languages.title": "English and Arabic",
-  "features.languages.body": "The interface ships in English by default and can switch to Arabic with RTL layout. All copy lives in external locale files.",
+  "features.languages.body": "The interface ships in English by default and can switch to Arabic with RTL layout. It includes a built-in user guide, and all copy lives in external locale files.",
   "story.eyebrow": "Why I built this",
   "story.title": "A home lab, a DHCP lease, and one stubborn file.",
   "story.p1": "My home lab is a pile of experiments: servers, test boxes, and little devices I reach over SSH. Most of them are temporary. DHCP does not care. When a machine leaves, its old IP address is handed to the next machine that shows up.",

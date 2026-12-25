@@ -470,6 +470,92 @@ async function openHealth() {
   }
 }
 
+/* --------------------------------------------------------------- guide */
+
+const GUIDE_SECTIONS = ['start', 'window', 'hosts', 'checks', 'connect', 'config', 'health', 'backups', 'safety', 'troubleshooting'];
+
+function guideInlineHtml(text) {
+  let html = esc(text);
+  const code = [];
+  html = html.replace(/`([^`]+)`/g, (_, value) => {
+    code.push(value);
+    return `\u0000${code.length - 1}\u0000`;
+  });
+  html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  html = html.replace(/\u0000(\d+)\u0000/g, (_, index) => `<code>${code[Number(index)]}</code>`);
+  return html;
+}
+
+function renderGuideMarkdown(text) {
+  const out = [];
+  let list = null;
+  const closeList = () => {
+    if (!list) return;
+    out.push(`<${list.type}>${list.items.map((item) => `<li>${item}</li>`).join('')}</${list.type}>`);
+    list = null;
+  };
+  for (const rawLine of String(text || '').split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line) {
+      closeList();
+      continue;
+    }
+    const bullet = /^-\s+(.+)$/.exec(line);
+    const numbered = /^\d+[.)]\s+(.+)$/.exec(line);
+    if (bullet) {
+      if (!list || list.type !== 'ul') {
+        closeList();
+        list = { type: 'ul', items: [] };
+      }
+      list.items.push(guideInlineHtml(bullet[1]));
+    } else if (numbered) {
+      if (!list || list.type !== 'ol') {
+        closeList();
+        list = { type: 'ol', items: [] };
+      }
+      list.items.push(guideInlineHtml(numbered[1]));
+    } else {
+      closeList();
+      out.push(`<p>${guideInlineHtml(line)}</p>`);
+    }
+  }
+  closeList();
+  return out.join('');
+}
+
+function openGuide() {
+  const toc = GUIDE_SECTIONS
+    .map((id) => `<button type="button" class="guide-toc-item" data-guide="${id}">${esc(t(`guide.sections.${id}.title`))}</button>`)
+    .join('');
+  const content = GUIDE_SECTIONS
+    .map((id) => `<section class="guide-section" id="guide-${id}"><h4>${esc(t(`guide.sections.${id}.title`))}</h4>${renderGuideMarkdown(t(`guide.sections.${id}.body`))}</section>`)
+    .join('');
+  const close = t('guide.close');
+  const html = `<div class="modal">
+    <div class="modal-head">
+      <div class="modal-ico blue"><svg class="icon"><use href="#i-book"/></svg></div>
+      <div><h3>${esc(t('guide.title'))}</h3><div class="modal-sub">${esc(t('guide.subtitle'))}</div></div>
+      <button type="button" class="iconbtn guide-close" data-close="1" title="${esc(close)}" aria-label="${esc(close)}"><svg class="icon"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="guide-layout">
+      <nav class="guide-toc" aria-label="${esc(t('guide.tocLabel'))}">${toc}</nav>
+      <div class="guide-content">${content}</div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn ghost" data-close="1">${esc(close)}</button>
+    </div>
+  </div>`;
+  openModal(html, (modal) => {
+    const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    modal.querySelectorAll('[data-guide]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const target = modal.querySelector(`#guide-${button.dataset.guide}`);
+        if (target) target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+      });
+    });
+  }, { wide: true, guide: true });
+}
+
 /* ------------------------------------------------------------------ boot */
 
 document.addEventListener('DOMContentLoaded', init);
@@ -509,7 +595,7 @@ function cacheDom() {
     'quitBtn', 'titlebar', 'titlebarView', 'viewTitle', 'viewSubtitle', 'viewEyebrow',
     'navHostsCount', 'navConfigCount', 'versionLabel', 'themeBtn', 'themeIcon',
     'winMin', 'winMax', 'winClose', 'winMaxIcon', 'updateBtn', 'updateBadge',
-    'healthBtn', 'healthBadge',
+    'healthBtn', 'healthBadge', 'guideBtn',
   ];
   for (const id of ids) dom[id] = document.getElementById(id);
 }
@@ -544,6 +630,7 @@ function bindEvents() {
   dom.themeBtn.addEventListener('click', () => applyTheme(S.theme === 'dark' ? 'light' : 'dark', true));
   dom.backupsBtn.addEventListener('click', () => openBackups());
   if (dom.healthBtn) dom.healthBtn.addEventListener('click', () => openHealth());
+  if (dom.guideBtn) dom.guideBtn.addEventListener('click', () => openGuide());
   if (dom.updateBtn) dom.updateBtn.addEventListener('click', () => checkForUpdates({ manual: true }));
   dom.scanBtn.addEventListener('click', () => runScan());
   dom.fileChip.addEventListener('click', () => {
@@ -787,6 +874,11 @@ function bindEvents() {
   });
 
   document.addEventListener('keydown', (event) => {
+    if (event.key === 'F1') {
+      event.preventDefault();
+      if (dom.modalLayer.hidden) openGuide();
+      return;
+    }
     if (event.key === 'Escape') {
       if (!dom.modalLayer.hidden) {
         closeModal();
@@ -1005,7 +1097,7 @@ function renderFrame() {
   dom.navHostsCount.textContent = S.data ? fmt(S.data.stats.servers) : '—';
   dom.navConfigCount.textContent = S.config ? fmt(S.config.stats.hosts) : '—';
   const state = activeState();
-  dom.versionLabel.textContent = state && state.meta && state.meta.version ? `v${state.meta.version}` : 'v1.7.1';
+  dom.versionLabel.textContent = state && state.meta && state.meta.version ? `v${state.meta.version}` : 'v1.8.0';
 
   updateThemeButton();
   updateWindowLabels();
@@ -2830,7 +2922,9 @@ function setupDesktop() {
 function openModal(html, setup, options = {}) {
   if (!S.lastFocus && !dom.modalLayer.contains(document.activeElement)) S.lastFocus = document.activeElement;
   dom.modalHost.classList.toggle('wide', Boolean(options.wide));
+  dom.modalHost.classList.toggle('guide', Boolean(options.guide));
   dom.modalHost.innerHTML = html;
+  dom.modalHost.scrollTop = 0;
   dom.modalLayer.hidden = false;
   document.body.classList.add('modal-open');
   const modal = dom.modalHost.firstElementChild;
@@ -2843,6 +2937,7 @@ function closeModal() {
   if (dom.modalLayer.hidden) return;
   dom.modalLayer.hidden = true;
   dom.modalHost.classList.remove('wide');
+  dom.modalHost.classList.remove('guide');
   dom.modalHost.innerHTML = '';
   document.body.classList.remove('modal-open');
   if (S.lastFocus && typeof S.lastFocus.focus === 'function') S.lastFocus.focus();

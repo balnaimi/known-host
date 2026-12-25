@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { launchSsh } = require('./terminal.cjs');
+const { downloadUpdateFile, validateUpdateRequest } = require('./update-download.cjs');
 
 const APP_NAME = 'known-host';
 const ROOT = path.join(__dirname, '..');
@@ -34,6 +35,7 @@ if (DEBUG) {
 
 let mainWindow = null;
 let serverApp = null;
+let activeUpdateDownload = null;
 
 function windowFromEvent(event) {
   const win = BrowserWindow.fromWebContents(event.sender);
@@ -196,6 +198,56 @@ ipcMain.handle('window:is-maximized', (event) => Boolean(windowFromEvent(event)?
 ipcMain.handle('app:connect-ssh', async (event, request) => {
   if (!windowFromEvent(event)) return { ok: false, error: 'bad-window' };
   return launchSsh(request || {});
+});
+
+ipcMain.handle('app:update-download', async (event, request) => {
+  if (!windowFromEvent(event)) return { ok: false, error: 'bad-window' };
+  if (activeUpdateDownload) return { ok: false, error: 'busy' };
+  let update;
+  try {
+    update = validateUpdateRequest(request);
+  } catch (error) {
+    return { ok: false, error: error.code || 'invalid-request' };
+  }
+  const controller = new AbortController();
+  activeUpdateDownload = controller;
+  try {
+    return await downloadUpdateFile({
+      ...update,
+      fileName: update.name,
+      downloadsDir: app.getPath('downloads'),
+      signal: controller.signal,
+      onProgress: (progress) => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send('app:update-progress', progress);
+        }
+      },
+    });
+  } catch (error) {
+    return {
+      ok: false,
+      error: error.code || (error.name === 'AbortError' ? 'cancelled' : 'download-failed'),
+    };
+  } finally {
+    activeUpdateDownload = null;
+  }
+});
+
+ipcMain.handle('app:update-cancel', (event) => {
+  if (!windowFromEvent(event) || !activeUpdateDownload) return false;
+  activeUpdateDownload.abort();
+  return true;
+});
+
+ipcMain.handle('app:open-downloads', async (event) => {
+  if (!windowFromEvent(event)) return false;
+  try {
+    const downloads = app.getPath('downloads');
+    await fs.promises.mkdir(downloads, { recursive: true });
+    return (await shell.openPath(downloads)) === '';
+  } catch {
+    return false;
+  }
 });
 
 ipcMain.handle('app:open-external', async (event, target) => {

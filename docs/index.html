@@ -125,7 +125,7 @@
           <article class="feature">
             <div class="icon-box"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 19 6v5.6c0 4.4-2.9 7.4-7 9.4-4.1-2-7-5-7-9.4V6z"/><path d="m8.5 12 2.3 2.3 4.7-4.7"/></svg></div>
             <h3 data-i18n="features.local.title">Local by design</h3>
-            <p data-i18n="features.local.body">No cloud account, no telemetry, and no external browser for the app UI. The internal server listens only on loopback, and the AppImage carries its own Chromium. GitHub Releases is contacted automatically for update checks; live host checks, TCP tests, and Connect contact hosts only when you ask.</p>
+            <p data-i18n="features.local.body">No cloud account, no telemetry, and no external browser for the app UI. The internal server listens only on loopback, and the AppImage carries its own Chromium. GitHub Releases is contacted automatically for update checks; optional update downloads, live host checks, TCP tests, and Connect contact the network only when you ask.</p>
           </article>
           <article class="feature">
             <div class="icon-box"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18"/></svg></div>
@@ -224,7 +224,7 @@ Offending key for IP in ~/.ssh/known_hosts:27</pre>
           <p data-i18n="install.p1">Download the latest release, make it executable, and run it. The AppImage bundles Electron 45, Chromium, and Node. A second launch focuses the existing window, and closing it stops the local server.</p>
           <p><span data-i18n="install.p2a">On systems without FUSE, run it with</span> <code>APPIMAGE_EXTRACT_AND_RUN=1</code><span data-i18n="install.p2b">. The app targets Node.js 24+ only when building from source.</span></p>
           <p class="platform-note" data-i18n="install.platformNote">Platform: x86_64 Linux with FUSE 2. Windows and macOS are not supported.</p>
-          <p data-i18n="install.updateNote">Updates are checked against GitHub Releases once at launch, and you can check again from the sidebar at any time. The app never installs an update by itself.</p>
+          <p data-i18n="install.updateNote">Updates are checked against GitHub Releases once at launch, and you can check again from the sidebar at any time. When an update is available, the desktop app can download the AppImage and verify its SHA-256 checksum in your Downloads folder; it never installs an update by itself.</p>
           <div class="hero-actions">
             <a class="button primary" href="https://github.com/balnaimi/known-host/releases/latest" data-i18n="install.download">Download latest release for Linux</a>
             <a class="button ghost" href="https://github.com/balnaimi/known-host#readme" data-i18n="install.docs">Read the docs</a>
@@ -233,11 +233,11 @@ Offending key for IP in ~/.ssh/known_hosts:27</pre>
         <div class="terminal" role="group" aria-label="Install commands" data-i18n-aria-label="install.terminalAria">
           <div class="terminal-top" aria-hidden="true"><i></i><i></i><i></i></div>
           <pre><span class="comment"># Download the latest Linux AppImage from Releases</span>
-<span class="prompt">$</span> chmod +x known-host-1.8.0-x86_64.AppImage
-<span class="prompt">$</span> ./known-host-1.8.0-x86_64.AppImage
+<span class="prompt">$</span> chmod +x known-host-1.9.0-x86_64.AppImage
+<span class="prompt">$</span> ./known-host-1.9.0-x86_64.AppImage
 
 <span class="comment"># No FUSE available?</span>
-<span class="prompt">$</span> APPIMAGE_EXTRACT_AND_RUN=1 ./known-host-1.8.0-x86_64.AppImage</pre>
+<span class="prompt">$</span> APPIMAGE_EXTRACT_AND_RUN=1 ./known-host-1.9.0-x86_64.AppImage</pre>
         </div>
       </div>
     </section>

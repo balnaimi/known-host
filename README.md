@@ -16,7 +16,7 @@ A Linux-only native Electron desktop app for the two parts of SSH that collect s
 - **Instant file refresh** — external changes to `known_hosts` or `config` are detected and reloaded while the view is idle.
 - **Built-in user guide** — open a bilingual guide from the sidebar or press F1.
 - **No external browser for the app UI** — Chromium and Node are bundled in the AppImage.
-- **Update checks** — checks GitHub Releases once on launch and on demand from the sidebar.
+- **Update checks and download** — checks GitHub Releases once on launch and on demand, then downloads the verified AppImage in-app.
 
 It is built for a common homelab problem: a server gets an old DHCP address, so the next SSH connection reports `REMOTE HOST IDENTIFICATION HAS CHANGED`, or you end up wiping the entire file.
 
@@ -29,8 +29,8 @@ It is built for a common homelab problem: a server gets an old DHCP address, so 
 The ready-to-use Linux AppImage is published on the [Releases page](https://github.com/balnaimi/known-host/releases/latest). It is Linux-only and it is not committed to Git because the single-file Electron bundle is about 110 MB, above GitHub's 100 MB file limit.
 
 ```bash
-chmod +x known-host-1.8.0-x86_64.AppImage
-./known-host-1.8.0-x86_64.AppImage
+chmod +x known-host-1.9.0-x86_64.AppImage
+./known-host-1.9.0-x86_64.AppImage
 ```
 
 - Opens a native window directly; the app UI does not load in a browser tab. Update release links open in your system browser.
@@ -40,16 +40,16 @@ chmod +x known-host-1.8.0-x86_64.AppImage
 - If FUSE is unavailable on your system:
 
 ```bash
-APPIMAGE_EXTRACT_AND_RUN=1 ./known-host-1.8.0-x86_64.AppImage
+APPIMAGE_EXTRACT_AND_RUN=1 ./known-host-1.9.0-x86_64.AppImage
 ```
 
 Requirements for the AppImage: x86_64 Linux and FUSE 2. Everything else is bundled. The app targets Node.js 24+ for development and for building from source. The AppImage bundles Electron 45.8.2 (Chromium 156, Node.js 24.24.0).
 
 ## Update checks
 
-The desktop app checks GitHub's public Releases API once at launch. Use **Check for updates** in the sidebar to check again at any time. If a newer release exists, the app shows an update banner and a version badge; **View release** opens the release page in the system browser. It does not download or install updates automatically.
+The desktop app checks GitHub's public Releases API once at launch. Use **Check for updates** in the sidebar to check again at any time. If a newer release exists, the app shows an update banner and a version badge. **View release** opens the release page in the system browser; **Download update** downloads the matching AppImage into your Downloads folder and verifies its SHA-256 checksum before reporting success. The app never installs updates automatically: after a successful download, close known-host and run the new AppImage when you are ready.
 
-The update request is a read-only HTTPS GET to `api.github.com`; it sends no SSH data or keys. No periodic polling is performed. If the check fails or the API is rate-limited, startup stays quiet and a manual check shows a short error message.
+The update check is a read-only HTTPS GET to `api.github.com` and sends no SSH data or keys. The optional in-app download reads the AppImage and its `.sha256` checksum from the same allowlisted GitHub release only after you press **Download AppImage**. No periodic polling is performed. If the check fails or the API is rate-limited, startup stays quiet and a manual check shows a short error message.
 
 ## Interface
 
@@ -229,13 +229,13 @@ Server environment variables apply to both the desktop app and browser mode. Exp
 Example:
 
 ```bash
-KH_HOME=/tmp/kh-demo KH_MAX_BACKUPS=100 ./known-host-1.8.0-x86_64.AppImage
+KH_HOME=/tmp/kh-demo KH_MAX_BACKUPS=100 ./known-host-1.9.0-x86_64.AppImage
 ```
 
 ## Security notes
 
 - The desktop app listens on `127.0.0.1` on a random port, uses Electron `contextIsolation` and renderer sandboxing, and opens no external links except the allowlisted GitHub release page from the update banner. It does not load remote content inside the app window.
-- At launch, and when you press **Check for updates**, the app makes a read-only request to GitHub's public latest-release endpoint. Update checks send no SSH data, keys, or telemetry.
+- At launch, and when you press **Check for updates**, the app makes a read-only request to GitHub's public latest-release endpoint. Update checks send no SSH data, keys, or telemetry. An in-app update download additionally fetches the AppImage and its checksum asset from the same GitHub release only when you start it.
 - Live checks run `ssh-keyscan` against visible hosts, TCP tests connect to the resolved host and port, and Connect starts an SSH session; all three happen only when you trigger them. SSH health checks and `ssh -G` are local and make no network request.
 - Browser mode has no authentication. Keep `KH_HOST=127.0.0.1` (the default) and do not expose it to the internet.
 - Using `KH_HOST=0.0.0.0` for phone access in browser mode opens it to every device on the network.
@@ -277,7 +277,7 @@ npm install
 
 - The script uses `node_modules/electron/dist`, or you can pass `ELECTRON_DIST=/path/to/electron/dist`.
 - It uses a cached `appimagetool` in `.cache/` or downloads one if missing.
-- Output: `dist/known-host-1.8.0-x86_64.AppImage` and its `.sha256` checksum.
+- Output: `dist/known-host-1.9.0-x86_64.AppImage` and its `.sha256` checksum.
 - Electron is pinned to version 45.8.2 in `package.json`. `npm install` runs the package's `postinstall` hook to download the Electron runtime.
 
 ## Release process
@@ -290,8 +290,8 @@ The [Release workflow](.github/workflows/release.yml) publishes a GitHub release
 4. Tag the commit and push the tag.
 
 ```bash
-git tag -a v1.8.0 -m "known-host 1.8.0"
-git push origin v1.8.0
+git tag -a v1.9.0 -m "known-host 1.9.0"
+git push origin v1.9.0
 ```
 
 The workflow verifies that the tag matches `package.json`, installs Electron, runs the tests, builds the AppImage, extracts the matching `CHANGELOG.md` section as the release notes, and uploads both the AppImage and its `.sha256` file to the GitHub release. It fails if the changelog section for the tag version is missing. The [Tests workflow](.github/workflows/ci.yml) runs the suite on Node 24 and 26 for pushes and pull requests, and release builds use Node 26.
@@ -302,7 +302,7 @@ The workflow verifies that the tag matches `package.json`, installs Electron, ru
 npm test
 ```
 
-Tests cover both file parsers, exact-token deletion, CRLF endings, hashed HMAC entries, SSH config block editing, duplicate prevention, insertion before `Host *`/`Match`, backup and restore, stale-write rejection (409), safe key replacement, SSH health checks, `ssh -G` resolution, TCP probes, terminal argument handling, SSE file notifications, the in-app user guide and its localization, license metadata, localization integrity for the app and the project website, update-check version and release parsing, and release-note extraction from `CHANGELOG.md`.
+Tests cover both file parsers, exact-token deletion, CRLF endings, hashed HMAC entries, SSH config block editing, duplicate prevention, insertion before `Host *`/`Match`, backup and restore, stale-write rejection (409), safe key replacement, SSH health checks, `ssh -G` resolution, TCP probes, terminal argument handling, SSE file notifications, the in-app user guide and its localization, in-app update asset validation and download verification, license metadata, localization integrity for the app and the project website, update-check version and release parsing, and release-note extraction from `CHANGELOG.md`.
 
 ## Project structure
 
@@ -310,6 +310,7 @@ Tests cover both file parsers, exact-token deletion, CRLF endings, hashed HMAC e
 electron/main.cjs       Electron window, hidden menu, IPC, server lifecycle
 electron/preload.cjs    Narrow window-control and terminal-launch bridge
 electron/terminal.cjs   Linux terminal detection and SSH launch arguments
+electron/update-download.cjs  Allowlisted AppImage download and SHA-256 verification
 server.mjs              Internal HTTP server, JSON API, SSE file events
 lib/known-hosts.mjs     known_hosts parsing, grouping, fingerprints, exact deletion
 lib/ssh-config.mjs      SSH config parsing and safe Host-block editing

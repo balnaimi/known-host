@@ -880,6 +880,55 @@ kbd {
   font-size: 10px; direction: ltr; unicode-bidi: isolate;
 }
 
+.update-file {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  margin-top: 11px; padding: 8px 10px; border: 1px solid var(--border);
+  border-radius: 8px; background: var(--surface-2);
+}
+.update-file-name {
+  min-width: 0; color: var(--text); font-size: 10px; word-break: break-all;
+  direction: ltr; unicode-bidi: isolate;
+}
+.update-file-size { flex: none; color: var(--faint); font-size: 10px; }
+.update-progress { margin-top: 13px; }
+.update-progress-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  color: var(--text); font-size: 11px; font-weight: 600;
+}
+.update-progress-head .mono { color: var(--muted); font-size: 10px; font-weight: 400; }
+.update-progress-bar {
+  height: 5px; margin-top: 7px; border-radius: 999px; overflow: hidden;
+  background: var(--surface-3);
+}
+.update-progress-bar span {
+  display: block; width: 0; height: 100%; border-radius: inherit;
+  background: linear-gradient(90deg, var(--blue), var(--accent));
+  transition: width .2s ease;
+}
+.update-progress-detail {
+  margin-top: 6px; color: var(--faint); font-size: 9.5px;
+  direction: ltr; unicode-bidi: isolate;
+}
+.update-result {
+  display: flex; align-items: flex-start; gap: 8px; margin-top: 12px;
+  padding: 9px 10px; border: 1px solid var(--border); border-radius: 9px;
+  color: var(--text); font-size: 10.5px; line-height: 1.55;
+}
+.update-result .icon { width: 15px; height: 15px; flex: none; margin-top: 1px; }
+.update-result.is-ok { background: var(--success-soft); border-color: var(--success-line); }
+.update-result.is-ok .icon { color: var(--success); }
+.update-result.is-info { background: var(--blue-soft); border-color: var(--blue-line); }
+.update-result.is-info .icon { color: var(--blue); }
+.update-result.is-error { background: var(--danger-soft); border-color: var(--danger-line); }
+.update-result.is-error .icon { color: var(--danger); }
+.update-result-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.update-result-body strong { color: var(--text); font-size: 11px; }
+.update-result-body span { color: var(--muted); }
+.update-path {
+  display: block; margin-top: 2px; color: var(--text); font-family: var(--font-mono);
+  font-size: 9.5px; word-break: break-all; direction: ltr; unicode-bidi: isolate;
+}
+
 @media (max-width: 700px) {
   .guide-layout { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); gap: 10px; }
   .guide-toc {

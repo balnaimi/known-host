@@ -66,6 +66,7 @@ const S = {
   theme: document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark',
   maximized: false,
   update: { status: 'idle', info: null, dismissed: false },
+  updateDownloadBusy: false,
 };
 
 const dom = {};
@@ -209,6 +210,10 @@ function handleApiError(error) {
 function updateBanner() {
   const { status, info, dismissed } = S.update;
   if (status !== 'available' || dismissed || !info) return null;
+  const actions = [];
+  if (info.download) actions.push({ label: t('update.download'), action: 'update-download', primary: true });
+  actions.push({ label: t('update.viewRelease'), action: 'update-release' });
+  actions.push({ label: t('banner.dismiss'), action: 'update-dismiss' });
   return {
     tone: 'info',
     icon: 'i-refresh',
@@ -216,10 +221,7 @@ function updateBanner() {
       version: `<b>v${esc(info.latestVersion)}</b>`,
       current: `<b>v${esc(info.currentVersion)}</b>`,
     }),
-    actions: [
-      { label: t('update.viewRelease'), action: 'update-release' },
-      { label: t('banner.dismiss'), action: 'update-dismiss' },
-    ],
+    actions,
   };
 }
 
@@ -240,6 +242,15 @@ function renderUpdateUi() {
 }
 
 function handleUpdateBannerAction(action) {
+  if (action === 'update-download') {
+    if (canDownloadUpdate()) {
+      openUpdateDownload();
+    } else if (S.update.info?.download?.url) {
+      const opened = window.open(S.update.info.download.url, '_blank', 'noopener,noreferrer');
+      if (!opened) toast(t('update.downloadFailed'), { kind: 'error' });
+    }
+    return true;
+  }
   if (action === 'update-release') {
     openReleasePage();
     return true;
@@ -266,6 +277,7 @@ async function checkForUpdates({ manual = false } = {}) {
       releaseUrl: result.releaseUrl,
       releaseName: result.releaseName || null,
       publishedAt: result.publishedAt || null,
+      download: result.download || null,
     };
     S.update.status = result.updateAvailable ? 'available' : 'current';
     S.update.dismissed = false;
@@ -296,6 +308,202 @@ async function openReleasePage() {
   }
   const opened = window.open(url, '_blank', 'noopener,noreferrer');
   if (!opened) toast(t('update.openFailed'), { kind: 'error' });
+}
+
+function canDownloadUpdate() {
+  return Boolean(
+    window.desktop
+    && typeof window.desktop.downloadUpdate === 'function'
+    && typeof window.desktop.onUpdateProgress === 'function',
+  );
+}
+
+function updateFailureMessage(code) {
+  if (code === 'checksum-mismatch' || code === 'bad-checksum' || code === 'checksum-fetch-failed') {
+    return t('update.checksumFailed');
+  }
+  if (code === 'busy') return t('update.downloadBusy');
+  if (code === 'invalid-request' || code === 'download-unavailable') {
+    return t('update.downloadUnavailable');
+  }
+  if (['EACCES', 'EROFS', 'ENOSPC', 'EPERM', 'EDQUOT', 'ENOENT', 'no-download-dir', 'write-failed', 'destination-exists'].includes(code)) {
+    return t('update.saveFailed');
+  }
+  return t('update.downloadFailed');
+}
+
+function openUpdateDownload() {
+  const info = S.update.info;
+  const download = info && info.download;
+  if (!info || !download) {
+    toast(t('update.downloadUnavailable'), { kind: 'info' });
+    return;
+  }
+  if (!canDownloadUpdate()) {
+    const opened = window.open(download.url, '_blank', 'noopener,noreferrer');
+    if (!opened) toast(t('update.downloadFailed'), { kind: 'error' });
+    return;
+  }
+  if (S.updateDownloadBusy) {
+    toast(t('update.downloadBusy'), { kind: 'info' });
+    return;
+  }
+
+  const sizeLabel = Number.isFinite(Number(download.size)) ? bytes(download.size) : '';
+  const html = `<div class="modal">
+    <div class="modal-head">
+      <div class="modal-ico blue"><svg class="icon"><use href="#i-download"/></svg></div>
+      <div><h3>${esc(t('update.downloadTitle'))}</h3><div class="modal-sub">${esc(t('update.downloadSub', { version: `v${info.latestVersion}` }))}</div></div>
+    </div>
+    <div class="modal-body">
+      <p>${esc(t('update.downloadLead'))}</p>
+      <div class="update-file">
+        <span class="update-file-name mono">${esc(download.name)}</span>
+        <span class="update-file-size">${esc(sizeLabel)}</span>
+      </div>
+      <div class="update-progress" id="updateProgress" hidden>
+        <div class="update-progress-head">
+          <span id="updateProgressLabel"></span>
+          <span class="mono" id="updateProgressPct"></span>
+        </div>
+        <div class="update-progress-bar" id="updateProgressBar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
+        <div class="update-progress-detail" id="updateProgressDetail"></div>
+      </div>
+      <div class="update-result" id="updateResult" hidden></div>
+      <div class="modal-note info"><svg class="icon"><use href="#i-info"/></svg><span>${esc(t('update.downloadNote'))}</span></div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn ghost" id="updateCancelBtn" hidden>${esc(t('update.cancel'))}</button>
+      <button type="button" class="btn ghost" id="updateCloseBtn" data-close="1" data-autofocus>${esc(t('modal.backups.close'))}</button>
+      <button type="button" class="btn primary" id="updateOpenBtn" hidden><svg class="icon"><use href="#i-folder"/></svg><span>${esc(t('update.openDownloads'))}</span></button>
+      <button type="button" class="btn primary" id="updateDownloadBtn"><svg class="icon"><use href="#i-download"/></svg><span id="updateDownloadBtnLabel">${esc(t('update.downloadStart'))}</span></button>
+    </div>
+  </div>`;
+
+  openModal(html, (modal) => {
+    const progress = modal.querySelector('#updateProgress');
+    const progressLabel = modal.querySelector('#updateProgressLabel');
+    const progressPct = modal.querySelector('#updateProgressPct');
+    const progressBar = modal.querySelector('#updateProgressBar');
+    const progressFill = progressBar.querySelector('span');
+    const progressDetail = modal.querySelector('#updateProgressDetail');
+    const result = modal.querySelector('#updateResult');
+    const downloadBtn = modal.querySelector('#updateDownloadBtn');
+    const downloadBtnLabel = modal.querySelector('#updateDownloadBtnLabel');
+    const cancelBtn = modal.querySelector('#updateCancelBtn');
+    const closeBtn = modal.querySelector('#updateCloseBtn');
+    const openBtn = modal.querySelector('#updateOpenBtn');
+    const totalFromInfo = Number(download.size) || 0;
+    let stopping = false;
+
+    const setProgress = (state) => {
+      const received = Math.max(0, Number(state?.received) || 0);
+      const total = Math.max(0, Number(state?.total) || totalFromInfo);
+      const phase = state?.phase || 'downloading';
+      const verifying = phase === 'verifying';
+      const pct = verifying ? 100 : total > 0 ? Math.min(100, Math.floor((received / total) * 100)) : 0;
+      if (!stopping) {
+        progressLabel.textContent = verifying
+          ? t('update.verifying')
+          : phase === 'starting'
+            ? t('update.starting')
+            : t('update.downloading');
+      }
+      progressPct.textContent = total > 0 || verifying ? `${pct}%` : '';
+      progressFill.style.width = `${pct}%`;
+      progressBar.setAttribute('aria-valuenow', String(pct));
+      if (total > 0) {
+        progressDetail.textContent = t('update.downloadProgress', { received: bytes(received), total: bytes(total) });
+      } else {
+        progressDetail.textContent = received ? bytes(received) : '';
+      }
+    };
+
+    const showResult = (kind, title, detail = '', filePath = '') => {
+      const icon = kind === 'is-ok' ? 'i-check' : kind === 'is-info' ? 'i-info' : 'i-alert';
+      result.className = `update-result ${kind}`;
+      result.innerHTML = `<svg class="icon"><use href="#${icon}"/></svg><div class="update-result-body"><strong>${esc(title)}</strong>${detail ? `<span>${esc(detail)}</span>` : ''}${filePath ? `<code class="update-path">${esc(filePath)}</code>` : ''}</div>`;
+      result.hidden = false;
+    };
+
+    window.desktop.onUpdateProgress((state) => {
+      if (S.updateDownloadBusy) setProgress(state);
+    });
+
+    cancelBtn.addEventListener('click', () => {
+      stopping = true;
+      cancelBtn.disabled = true;
+      progressLabel.textContent = t('update.cancelling');
+      window.desktop.cancelUpdateDownload().catch(() => {});
+    });
+
+    openBtn.addEventListener('click', async () => {
+      openBtn.disabled = true;
+      try {
+        const opened = await window.desktop.openDownloads();
+        if (!opened) throw new Error('denied');
+      } catch {
+        toast(t('update.openDownloadsFailed'), { kind: 'error' });
+      } finally {
+        openBtn.disabled = false;
+      }
+    });
+
+    downloadBtn.addEventListener('click', async () => {
+      if (S.updateDownloadBusy) return;
+      stopping = false;
+      S.updateDownloadBusy = true;
+      downloadBtn.disabled = true;
+      downloadBtn.hidden = true;
+      cancelBtn.hidden = false;
+      cancelBtn.disabled = false;
+      closeBtn.disabled = true;
+      openBtn.hidden = true;
+      result.hidden = true;
+      result.innerHTML = '';
+      progress.hidden = false;
+      setProgress({ phase: 'starting', received: 0, total: totalFromInfo });
+
+      let response;
+      try {
+        response = await window.desktop.downloadUpdate({
+          version: info.latestVersion,
+          name: download.name,
+          url: download.url,
+          checksumUrl: download.checksumUrl,
+          size: download.size,
+        });
+      } catch {
+        response = { ok: false, error: 'download-failed' };
+      }
+
+      S.updateDownloadBusy = false;
+      stopping = false;
+      progress.hidden = true;
+      cancelBtn.hidden = true;
+      cancelBtn.disabled = false;
+      closeBtn.disabled = false;
+      downloadBtn.disabled = false;
+
+      if (response && response.ok) {
+        downloadBtn.hidden = true;
+        downloadBtnLabel.textContent = t('update.retry');
+        openBtn.hidden = false;
+        showResult('is-ok', t('update.downloadDone'), t('update.checksumVerified'), response.path || '');
+        return;
+      }
+
+      const code = response && response.error;
+      downloadBtn.hidden = false;
+      downloadBtnLabel.textContent = t('update.retry');
+      openBtn.hidden = true;
+      if (code === 'cancelled') {
+        showResult('is-info', t('update.cancelled'));
+      } else {
+        showResult('is-error', updateFailureMessage(code));
+      }
+    });
+  });
 }
 
 /* ------------------------------------------------------------- SSH health */
@@ -1097,7 +1305,7 @@ function renderFrame() {
   dom.navHostsCount.textContent = S.data ? fmt(S.data.stats.servers) : '—';
   dom.navConfigCount.textContent = S.config ? fmt(S.config.stats.hosts) : '—';
   const state = activeState();
-  dom.versionLabel.textContent = state && state.meta && state.meta.version ? `v${state.meta.version}` : 'v1.8.0';
+  dom.versionLabel.textContent = state && state.meta && state.meta.version ? `v${state.meta.version}` : 'v1.9.0';
 
   updateThemeButton();
   updateWindowLabels();
@@ -1201,7 +1409,7 @@ function renderBanners() {
     <div class="banner" data-tone="${banner.tone}">
       <svg class="icon"><use href="#i-${banner.icon}"/></svg>
       <div class="banner-text">${banner.text}</div>
-      ${banner.actions && banner.actions.length ? `<div class="banner-actions">${banner.actions.map((action) => `<button type="button" class="btn ghost" data-banner="${action.action}">${esc(action.label)}</button>`).join('')}</div>` : ''}
+      ${banner.actions && banner.actions.length ? `<div class="banner-actions">${banner.actions.map((action) => `<button type="button" class="btn ${action.primary ? 'primary' : 'ghost'}" data-banner="${action.action}">${esc(action.label)}</button>`).join('')}</div>` : ''}
     </div>`).join('');
 }
 
@@ -1428,7 +1636,7 @@ function renderConfigBanners() {
     <div class="banner" data-tone="${banner.tone}">
       <svg class="icon"><use href="#i-${banner.icon}"/></svg>
       <div class="banner-text">${banner.text}</div>
-      ${banner.actions && banner.actions.length ? `<div class="banner-actions">${banner.actions.map((action) => `<button type="button" class="btn ghost" data-banner="${action.action}">${esc(action.label)}</button>`).join('')}</div>` : ''}
+      ${banner.actions && banner.actions.length ? `<div class="banner-actions">${banner.actions.map((action) => `<button type="button" class="btn ${action.primary ? 'primary' : 'ghost'}" data-banner="${action.action}">${esc(action.label)}</button>`).join('')}</div>` : ''}
     </div>`).join('');
 }
 
@@ -2845,6 +3053,7 @@ function openQuitConfirm() {
 function showStopped() {
   dom.modalLayer.hidden = true;
   dom.modalHost.classList.remove('wide');
+  dom.modalHost.classList.remove('guide');
   dom.modalHost.innerHTML = '';
   document.body.classList.remove('modal-open');
   dom.selbar.hidden = true;
@@ -2935,6 +3144,10 @@ function openModal(html, setup, options = {}) {
 
 function closeModal() {
   if (dom.modalLayer.hidden) return;
+  if (S.updateDownloadBusy) {
+    toast(t('update.downloadBusy'), { kind: 'info', timeout: 2200 });
+    return;
+  }
   dom.modalLayer.hidden = true;
   dom.modalHost.classList.remove('wide');
   dom.modalHost.classList.remove('guide');

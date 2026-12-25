@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+  allowedReleaseAssetUrl,
   allowedReleaseUrl,
   checkForUpdate,
   isNewerVersion,
@@ -26,6 +27,45 @@ test('release URLs are restricted to this repository on GitHub', () => {
   assert.equal(allowedReleaseUrl('https://github.com/other/repo/releases/tag/v1.5.1'), null);
   assert.equal(allowedReleaseUrl('https://github.com/balnaimi/known-host/releases-malicious'), null);
   assert.equal(allowedReleaseUrl('javascript:alert(1)'), null);
+});
+
+test('release asset URLs are restricted to this repository downloads', () => {
+  const appImage = 'https://github.com/balnaimi/known-host/releases/download/v1.5.1/known-host-1.5.1-x86_64.AppImage';
+  const checksum = `${appImage}.sha256`;
+  assert.equal(allowedReleaseAssetUrl(appImage), appImage);
+  assert.equal(allowedReleaseAssetUrl(checksum), checksum);
+  assert.equal(allowedReleaseAssetUrl(`${appImage}?download=1`), null);
+  assert.equal(allowedReleaseAssetUrl('https://github.com/other/repo/releases/download/v1.5.1/known-host-1.5.1-x86_64.AppImage'), null);
+  assert.equal(allowedReleaseAssetUrl('https://github.com/balnaimi/known-host/releases/download/v1.5.1/other.AppImage'), null);
+});
+
+test('release info exposes matching AppImage and checksum assets', () => {
+  const name = 'known-host-1.5.1-x86_64.AppImage';
+  const url = `https://github.com/balnaimi/known-host/releases/download/v1.5.1/${name}`;
+  const info = normalizeRelease({
+    tag_name: 'v1.5.1',
+    html_url: 'https://github.com/balnaimi/known-host/releases/tag/v1.5.1',
+    assets: [
+      { name, size: 12345, browser_download_url: url },
+      { name: `${name}.sha256`, size: 78, browser_download_url: `${url}.sha256` },
+    ],
+  }, '1.5.0');
+  assert.deepEqual(info.download, {
+    name,
+    size: 12345,
+    url,
+    checksumUrl: `${url}.sha256`,
+  });
+});
+
+test('release info omits the download when the matching assets are missing', () => {
+  const name = 'known-host-1.5.1-x86_64.AppImage';
+  const info = normalizeRelease({
+    tag_name: 'v1.5.1',
+    html_url: 'https://github.com/balnaimi/known-host/releases/tag/v1.5.1',
+    assets: [{ name, size: 12345, browser_download_url: `https://github.com/balnaimi/known-host/releases/download/v1.5.1/${name}` }],
+  }, '1.5.0');
+  assert.equal(Object.hasOwn(info, 'download'), false);
 });
 
 test('release info reports an available update', () => {

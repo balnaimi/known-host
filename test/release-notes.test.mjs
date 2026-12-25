@@ -39,6 +39,13 @@ test('release notes for 1.4.1 mention the transparent icon fix', async () => {
   assert.match(notes, /compare\/v1\.4\.0\.\.\.v1\.4\.1/);
 });
 
+test('release notes for 1.9.0 describe in-app update downloads', async () => {
+  const notes = extractReleaseNotes(await changelog(), '1.9.0');
+  assert.match(notes, /Download update/);
+  assert.match(notes, /SHA-256/);
+  assert.match(notes, /compare\/v1\.8\.0\.\.\.v1\.9\.0/);
+});
+
 test('release notes for 1.8.0 describe the built-in user guide', async () => {
   const notes = extractReleaseNotes(await changelog(), '1.8.0');
   assert.match(notes, /Built-in user guide/);

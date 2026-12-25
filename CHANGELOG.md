@@ -4,6 +4,17 @@ All notable changes to known-host are documented here. Versions follow Semantic 
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-25
+
+### Added
+
+- In-app update downloads: when a newer release is available, **Download update** fetches the matching AppImage from GitHub Releases into Downloads, verifies its SHA-256 checksum, marks it executable, and shows progress with cancel, retry, and an **Open Downloads folder** action. The app does not install the update automatically.
+- Update checks now read the AppImage and checksum asset metadata from the GitHub release.
+
+### Changed
+
+- README, website, and the in-app user guide describe the download flow and its network behavior.
+
 ## [1.8.0] - 2026-12-25
 
 ### Added

@@ -39,6 +39,13 @@ test('release notes for 1.4.1 mention the transparent icon fix', async () => {
   assert.match(notes, /compare\/v1\.4\.0\.\.\.v1\.4\.1/);
 });
 
+test('release notes for 1.10.0 describe the desktop-only policy', async () => {
+  const notes = extractReleaseNotes(await changelog(), '1.10.0');
+  assert.match(notes, /desktop-only/);
+  assert.match(notes, /127\.0\.0\.1/);
+  assert.match(notes, /compare\/v1\.9\.0\.\.\.v1\.10\.0/);
+});
+
 test('release notes for 1.9.0 describe in-app update downloads', async () => {
   const notes = extractReleaseNotes(await changelog(), '1.9.0');
   assert.match(notes, /Download update/);

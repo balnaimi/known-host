@@ -1,6 +1,6 @@
 {
   "name": "known-host",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "private": true,
   "type": "module",
   "description": "known-host — Linux-only native desktop app for known_hosts and SSH config",

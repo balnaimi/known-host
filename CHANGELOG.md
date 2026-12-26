@@ -4,6 +4,14 @@ All notable changes to known-host are documented here. Versions follow Semantic 
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-26
+
+### Changed
+
+- Removed the mobile/narrow-screen UI layouts. known-host is desktop-only and keeps its 1040×700 minimum window; mobile breakpoints and the mobile viewport tag are gone.
+- Removed the `KH_HOST` setting and LAN binding. The internal server now always binds to loopback (`127.0.0.1`), including in the development preview.
+- Clarified in the README, website, and in-app guide that there is no mobile app, and removed browser-mode wording from the guide.
+
 ## [1.9.0] - 2026-12-25
 
 ### Added

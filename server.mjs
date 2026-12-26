@@ -1,17 +1,17 @@
 #!/usr/bin/env node
 /**
- * known-host — a local web UI for ~/.ssh/known_hosts and ~/.ssh/config
+ * known-host — an internal, loopback-only UI server for ~/.ssh/known_hosts and ~/.ssh/config
  *
  *   node server.mjs                 # http://127.0.0.1:4599
  *   KH_PORT=8080 node server.mjs
  *   KH_FILE=/path/to/known_hosts KH_BACKUP_DIR=/tmp/kh node server.mjs
  *
- * The server only listens on loopback by default, serves static files and a
- * small JSON API. Its only automatic outbound request is the GitHub Releases
- * check used to look for a newer version of known-host. Network activity from
- * ssh-keyscan, the TCP probe, and (in the desktop app) Connect is triggered
- * explicitly by the user. Nothing is executed from the SSH config — it is
- * parsed, validated and written back.
+ * The server always listens on loopback, serves static files and a small JSON
+ * API for the desktop app, and has no mobile or LAN mode. Its only automatic
+ * outbound request is the GitHub Releases check used to look for a newer
+ * version of known-host. Network activity from ssh-keyscan, the TCP probe, and
+ * (in the desktop app) Connect is triggered explicitly by the user. Nothing is
+ * executed from the SSH config — it is parsed, validated and written back.
  */
 
 import http from 'node:http';
@@ -36,7 +36,7 @@ import { inspectSshHealth } from './lib/health.mjs';
 import { checkTcp, runSshEffective } from './lib/ssh-tools.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
-const VERSION = '1.9.0';
+const VERSION = '1.10.0';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -55,7 +55,7 @@ export function defaultConfig(env = process.env) {
   const port = Number(env.KH_PORT || 4599);
   const maxBackups = Number(env.KH_MAX_BACKUPS || 40);
   return {
-    host: env.KH_HOST || '127.0.0.1',
+    host: '127.0.0.1',
     port: Number.isInteger(port) && port >= 0 ? port : 4599,
     file: env.KH_FILE || path.join(home, '.ssh', 'known_hosts'),
     configFile: env.KH_CONFIG_FILE || path.join(home, '.ssh', 'config'),
@@ -574,6 +574,8 @@ async function serveStatic(req, res, pathname, cfg) {
 
 export async function startServer(options = {}) {
   const cfg = { ...defaultConfig(), ...options };
+  // known-host is a desktop-only app; its internal server must never bind to a network interface.
+  cfg.host = '127.0.0.1';
   const updateChecker = typeof options.updateCheck === 'function' ? options.updateCheck : checkForUpdate;
   if (options.home) {
     if (!options.file) cfg.file = path.join(cfg.home, '.ssh', 'known_hosts');
@@ -852,9 +854,7 @@ export async function startServer(options = {}) {
   });
 
   const address = server.address();
-  const shownHost = cfg.host === '0.0.0.0' || cfg.host === '::' ? '127.0.0.1' : cfg.host;
-  const hostPart = shownHost.includes(':') ? `[${shownHost}]` : shownHost;
-  const url = `http://${hostPart}:${address.port}`;
+  const url = `http://127.0.0.1:${address.port}`;
 
   return {
     server,

@@ -20,7 +20,7 @@ A Linux-only native Electron desktop app for the two parts of SSH that collect s
 
 It is built for a common homelab problem: a server gets an old DHCP address, so the next SSH connection reports `REMOTE HOST IDENTIFICATION HAS CHANGED`, or you end up wiping the entire file.
 
-> **Platform:** known-host currently runs on **Linux only** (x86_64). There are no Windows or macOS builds.
+> **Platform:** known-host currently runs on **Linux only** (x86_64). There are no Windows or macOS builds, and no mobile app.
 
 ![known-host](docs/desktop.png)
 
@@ -29,8 +29,8 @@ It is built for a common homelab problem: a server gets an old DHCP address, so 
 The ready-to-use Linux AppImage is published on the [Releases page](https://github.com/balnaimi/known-host/releases/latest). It is Linux-only and it is not committed to Git because the single-file Electron bundle is about 110 MB, above GitHub's 100 MB file limit.
 
 ```bash
-chmod +x known-host-1.9.0-x86_64.AppImage
-./known-host-1.9.0-x86_64.AppImage
+chmod +x known-host-1.10.0-x86_64.AppImage
+./known-host-1.10.0-x86_64.AppImage
 ```
 
 - Opens a native window directly; the app UI does not load in a browser tab. Update release links open in your system browser.
@@ -40,7 +40,7 @@ chmod +x known-host-1.9.0-x86_64.AppImage
 - If FUSE is unavailable on your system:
 
 ```bash
-APPIMAGE_EXTRACT_AND_RUN=1 ./known-host-1.9.0-x86_64.AppImage
+APPIMAGE_EXTRACT_AND_RUN=1 ./known-host-1.10.0-x86_64.AppImage
 ```
 
 Requirements for the AppImage: x86_64 Linux and FUSE 2. Everything else is bundled. The app targets Node.js 24+ for development and for building from source. The AppImage bundles Electron 45.8.2 (Chromium 156, Node.js 24.24.0).
@@ -152,7 +152,7 @@ To add another language, add a locale file, include it in the loader in `public/
 
 Each host and SSH config card has **Connect** and **Copy SSH command** buttons. Connect launches your normal Linux terminal with `ssh` and the current config file when a custom `KH_CONFIG_FILE` is in use. It does not embed a terminal, execute anything from the SSH config, or add keys automatically. If no terminal emulator is found, the command is copied instead.
 
-The terminal launcher prefers `KH_TERMINAL`, then `$TERMINAL`, then `xdg-terminal-exec`, then common terminals such as GNOME Console, GNOME Terminal, Ptyxis, Konsole, Xfce Terminal, Alacritty, Kitty, WezTerm, Foot, and xterm. Connect is available in the desktop AppImage; browser mode still offers Copy SSH command. The Delete confirmation for a single host includes **Delete & connect**.
+The terminal launcher prefers `KH_TERMINAL`, then `$TERMINAL`, then `xdg-terminal-exec`, then common terminals such as GNOME Console, GNOME Terminal, Ptyxis, Konsole, Xfce Terminal, Alacritty, Kitty, WezTerm, Foot, and xterm. Connect is available only in the desktop application. The Delete confirmation for a single host includes **Delete & connect**.
 
 ## Review and replace changed keys
 
@@ -212,11 +212,10 @@ A faster alternative is to search for the IP, inspect the key, and delete it.
 
 ## Settings
 
-Server environment variables apply to both the desktop app and browser mode. Exported desktop launchers do not inherit custom variables automatically; launch from a terminal or set the files directly when you need overriding. Terminal selection variables apply to the desktop app only:
+Server environment variables apply to both the desktop app and its development preview. The server always binds to loopback (`127.0.0.1`); there is no LAN or mobile mode. Exported desktop launchers do not inherit custom variables automatically; launch from a terminal or set the files directly when you need overriding. Terminal selection variables apply to the desktop app only:
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `KH_HOST` | `127.0.0.1` | Internal server listen address |
 | `KH_PORT` | `4599` | Browser-mode port; the desktop app uses a random port |
 | `KH_HOME` | User home | Base for `~/.ssh` and `~/.ssh/config` |
 | `KH_FILE` | `~/.ssh/known_hosts` | known_hosts file |
@@ -229,7 +228,7 @@ Server environment variables apply to both the desktop app and browser mode. Exp
 Example:
 
 ```bash
-KH_HOME=/tmp/kh-demo KH_MAX_BACKUPS=100 ./known-host-1.9.0-x86_64.AppImage
+KH_HOME=/tmp/kh-demo KH_MAX_BACKUPS=100 ./known-host-1.10.0-x86_64.AppImage
 ```
 
 ## Security notes
@@ -237,8 +236,7 @@ KH_HOME=/tmp/kh-demo KH_MAX_BACKUPS=100 ./known-host-1.9.0-x86_64.AppImage
 - The desktop app listens on `127.0.0.1` on a random port, uses Electron `contextIsolation` and renderer sandboxing, and opens no external links except the allowlisted GitHub release page from the update banner. It does not load remote content inside the app window.
 - At launch, and when you press **Check for updates**, the app makes a read-only request to GitHub's public latest-release endpoint. Update checks send no SSH data, keys, or telemetry. An in-app update download additionally fetches the AppImage and its checksum asset from the same GitHub release only when you start it.
 - Live checks run `ssh-keyscan` against visible hosts, TCP tests connect to the resolved host and port, and Connect starts an SSH session; all three happen only when you trigger them. SSH health checks and `ssh -G` are local and make no network request.
-- Browser mode has no authentication. Keep `KH_HOST=127.0.0.1` (the default) and do not expose it to the internet.
-- Using `KH_HOST=0.0.0.0` for phone access in browser mode opens it to every device on the network.
+- Browser mode is a development-only preview on `127.0.0.1`. It has no authentication, is not the shipped desktop app, is not intended for mobile devices, and cannot bind to a LAN interface.
 - The app needs write access to `known_hosts` and `config`. If either file is read-only, a banner appears and writes are disabled.
 
 ## Development
@@ -259,14 +257,14 @@ cp ~/.ssh/config /tmp/kh-demo/.ssh/config 2>/dev/null || true
 KH_HOME=/tmp/kh-demo npm run desktop
 ```
 
-A browser-mode server is still available for development:
+A development-only preview server is available on loopback:
 
 ```bash
 node server.mjs
 # http://127.0.0.1:4599
 ```
 
-It has no authentication and is not the shipped desktop app.
+It has no authentication, binds only to `127.0.0.1`, and is not the shipped desktop app. There is no mobile app or phone interface.
 
 ## Build the AppImage
 
@@ -277,7 +275,7 @@ npm install
 
 - The script uses `node_modules/electron/dist`, or you can pass `ELECTRON_DIST=/path/to/electron/dist`.
 - It uses a cached `appimagetool` in `.cache/` or downloads one if missing.
-- Output: `dist/known-host-1.9.0-x86_64.AppImage` and its `.sha256` checksum.
+- Output: `dist/known-host-1.10.0-x86_64.AppImage` and its `.sha256` checksum.
 - Electron is pinned to version 45.8.2 in `package.json`. `npm install` runs the package's `postinstall` hook to download the Electron runtime.
 
 ## Release process
@@ -290,8 +288,8 @@ The [Release workflow](.github/workflows/release.yml) publishes a GitHub release
 4. Tag the commit and push the tag.
 
 ```bash
-git tag -a v1.9.0 -m "known-host 1.9.0"
-git push origin v1.9.0
+git tag -a v1.10.0 -m "known-host 1.10.0"
+git push origin v1.10.0
 ```
 
 The workflow verifies that the tag matches `package.json`, installs Electron, runs the tests, builds the AppImage, extracts the matching `CHANGELOG.md` section as the release notes, and uploads both the AppImage and its `.sha256` file to the GitHub release. It fails if the changelog section for the tag version is missing. The [Tests workflow](.github/workflows/ci.yml) runs the suite on Node 24 and 26 for pushes and pull requests, and release builds use Node 26.

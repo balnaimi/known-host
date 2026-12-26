@@ -62,7 +62,7 @@
               <span data-i18n="hero.source">View source</span>
             </a>
           </div>
-          <p class="platform-note" data-i18n="hero.platformNote">Linux only — x86_64 AppImage. There are no Windows or macOS builds.</p>
+          <p class="platform-note" data-i18n="hero.platformNote">Linux only — x86_64 AppImage. There are no Windows or macOS builds, and no mobile app.</p>
           <ul class="hero-meta">
             <li data-i18n="hero.meta.linux">Linux x86_64 only</li>
             <li data-i18n="hero.meta.appimage">AppImage</li>
@@ -223,7 +223,7 @@ Offending key for IP in ~/.ssh/known_hosts:27</pre>
           <h2 data-i18n="install.title">No Node. No browser. Just a Linux AppImage.</h2>
           <p data-i18n="install.p1">Download the latest release, make it executable, and run it. The AppImage bundles Electron 45, Chromium, and Node. A second launch focuses the existing window, and closing it stops the local server.</p>
           <p><span data-i18n="install.p2a">On systems without FUSE, run it with</span> <code>APPIMAGE_EXTRACT_AND_RUN=1</code><span data-i18n="install.p2b">. The app targets Node.js 24+ only when building from source.</span></p>
-          <p class="platform-note" data-i18n="install.platformNote">Platform: x86_64 Linux with FUSE 2. Windows and macOS are not supported.</p>
+          <p class="platform-note" data-i18n="install.platformNote">Platform: x86_64 Linux with FUSE 2. Windows, macOS, and mobile are not supported.</p>
           <p data-i18n="install.updateNote">Updates are checked against GitHub Releases once at launch, and you can check again from the sidebar at any time. When an update is available, the desktop app can download the AppImage and verify its SHA-256 checksum in your Downloads folder; it never installs an update by itself.</p>
           <div class="hero-actions">
             <a class="button primary" href="https://github.com/balnaimi/known-host/releases/latest" data-i18n="install.download">Download latest release for Linux</a>
@@ -233,11 +233,11 @@ Offending key for IP in ~/.ssh/known_hosts:27</pre>
         <div class="terminal" role="group" aria-label="Install commands" data-i18n-aria-label="install.terminalAria">
           <div class="terminal-top" aria-hidden="true"><i></i><i></i><i></i></div>
           <pre><span class="comment"># Download the latest Linux AppImage from Releases</span>
-<span class="prompt">$</span> chmod +x known-host-1.9.0-x86_64.AppImage
-<span class="prompt">$</span> ./known-host-1.9.0-x86_64.AppImage
+<span class="prompt">$</span> chmod +x known-host-1.10.0-x86_64.AppImage
+<span class="prompt">$</span> ./known-host-1.10.0-x86_64.AppImage
 
 <span class="comment"># No FUSE available?</span>
-<span class="prompt">$</span> APPIMAGE_EXTRACT_AND_RUN=1 ./known-host-1.9.0-x86_64.AppImage</pre>
+<span class="prompt">$</span> APPIMAGE_EXTRACT_AND_RUN=1 ./known-host-1.10.0-x86_64.AppImage</pre>
         </div>
       </div>
     </section>

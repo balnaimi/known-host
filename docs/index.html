@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>known-host — a Linux-only workspace for known_hosts and SSH config</title>
-  <meta name="description" content="A Linux-only native desktop app for cleaning up known_hosts, reviewing and replacing host keys safely, checking SSH health, resolving effective SSH settings, and editing SSH config." data-i18n-content="meta.description">
+  <title>known-host — a Linux-only workspace for known_hosts, SSH config, and keys</title>
+  <meta name="description" content="A Linux-only native desktop app for cleaning up known_hosts, reviewing and replacing host keys safely, copying SSH public keys, checking SSH health, resolving effective SSH settings, and editing SSH config." data-i18n-content="meta.description">
   <meta name="theme-color" content="#070c14">
   <meta property="og:title" content="known-host">
-  <meta property="og:description" content="Clean up SSH clutter on Linux with live host-key checks, safe config edits, and automatic backups.">
+  <meta property="og:description" content="Clean up SSH clutter on Linux with live host-key checks, safe config edits, public key copying, and automatic backups.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://balnaimi.github.io/known-host/">
   <meta property="og:image" content="https://balnaimi.github.io/known-host/desktop.png">
@@ -51,7 +51,7 @@
         <div class="hero-copy">
           <span class="eyebrow"><span class="dot"></span> <span data-i18n="hero.eyebrow">Local-first SSH workspace</span></span>
           <h1><span data-i18n="hero.titleA">Clean up your</span> <span class="gradient" data-i18n="hero.titleB">SSH clutter.</span></h1>
-          <p data-i18n="hero.lead">A Linux-only native desktop app for the two SSH files that collect stale state. Review host keys with live checks, find DHCP collisions, edit SSH config safely, and keep automatic backups for every change.</p>
+          <p data-i18n="hero.lead">A Linux-only native desktop app for SSH host keys, config, and public keys. Review host keys with live checks, find DHCP collisions, edit SSH config safely, copy public keys, and keep automatic backups for every change.</p>
           <div class="hero-actions">
             <a class="button primary" href="https://github.com/balnaimi/known-host/releases/latest">
               <span data-i18n="hero.download">Download for Linux</span>
@@ -119,8 +119,8 @@
           </article>
           <article class="feature">
             <div class="icon-box"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h2M11 17h9"/><circle cx="15.5" cy="7" r="2.2"/><circle cx="8.5" cy="17" r="2.2"/></svg></div>
-            <h3 data-i18n="features.health.title">SSH health and effective settings</h3>
-            <p data-i18n="features.health.body">Check file permissions, identity files, legacy algorithms, and ssh-agent. For each Host, resolve the configuration with ssh -G and test TCP reachability before connecting.</p>
+            <h3 data-i18n="features.health.title">SSH keys, health, and effective settings</h3>
+            <p data-i18n="features.health.body">See and copy your public keys, copy fingerprints, and build a ready ssh-copy-id command for any Host. Check file permissions, identity files, legacy algorithms, and ssh-agent, and resolve each Host with ssh -G before connecting.</p>
           </article>
           <article class="feature">
             <div class="icon-box"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 19 6v5.6c0 4.4-2.9 7.4-7 9.4-4.1-2-7-5-7-9.4V6z"/><path d="m8.5 12 2.3 2.3 4.7-4.7"/></svg></div>
@@ -233,11 +233,11 @@ Offending key for IP in ~/.ssh/known_hosts:27</pre>
         <div class="terminal" role="group" aria-label="Install commands" data-i18n-aria-label="install.terminalAria">
           <div class="terminal-top" aria-hidden="true"><i></i><i></i><i></i></div>
           <pre><span class="comment"># Download the latest Linux AppImage from Releases</span>
-<span class="prompt">$</span> chmod +x known-host-1.10.0-x86_64.AppImage
-<span class="prompt">$</span> ./known-host-1.10.0-x86_64.AppImage
+<span class="prompt">$</span> chmod +x known-host-1.11.0-x86_64.AppImage
+<span class="prompt">$</span> ./known-host-1.11.0-x86_64.AppImage
 
 <span class="comment"># No FUSE available?</span>
-<span class="prompt">$</span> APPIMAGE_EXTRACT_AND_RUN=1 ./known-host-1.10.0-x86_64.AppImage</pre>
+<span class="prompt">$</span> APPIMAGE_EXTRACT_AND_RUN=1 ./known-host-1.11.0-x86_64.AppImage</pre>
         </div>
       </div>
     </section>

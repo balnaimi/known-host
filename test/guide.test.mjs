@@ -13,7 +13,7 @@ test('the in-app user guide has every section in both locales', async () => {
   const match = /const GUIDE_SECTIONS = \[([^\]]+)\];/.exec(app);
   assert.ok(match, 'GUIDE_SECTIONS is missing');
   const ids = [...match[1].matchAll(/'([^']+)'/g)].map((item) => item[1]);
-  assert.deepEqual(ids, ['start', 'window', 'hosts', 'checks', 'connect', 'config', 'health', 'backups', 'safety', 'troubleshooting']);
+  assert.deepEqual(ids, ['start', 'window', 'hosts', 'checks', 'connect', 'config', 'keys', 'health', 'backups', 'safety', 'troubleshooting']);
 
   for (const key of ['guide.title', 'guide.subtitle', 'guide.tocLabel', 'guide.close', 'actions.guide', 'actions.guideTitle']) {
     assert.equal(typeof en[key], 'string', key);

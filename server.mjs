@@ -33,10 +33,11 @@ import { FileStore } from './lib/store.mjs';
 import { isScannableHost, keyscanAvailable, scanHosts } from './lib/scan.mjs';
 import { checkForUpdate } from './lib/updates.mjs';
 import { inspectSshHealth } from './lib/health.mjs';
+import { inspectSshKeys } from './lib/keys.mjs';
 import { checkTcp, runSshEffective } from './lib/ssh-tools.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
-const VERSION = '1.10.0';
+const VERSION = '1.11.0';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -746,6 +747,16 @@ export async function startServer(options = {}) {
           ...(await inspectSshHealth({
             home: cfg.home,
             knownHostsPath: cfg.file,
+            configPath: cfg.configFile,
+          })),
+        });
+        return;
+      }
+      if (req.method === 'GET' && pathname === '/api/keys') {
+        sendJson(res, 200, {
+          ok: true,
+          ...(await inspectSshKeys({
+            home: cfg.home,
             configPath: cfg.configFile,
           })),
         });

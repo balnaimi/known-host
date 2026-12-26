@@ -4,6 +4,22 @@ All notable changes to known-host are documented here. Versions follow Semantic 
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-26
+
+### Added
+
+- SSH keys view in the System sidebar: lists public keys from `~/.ssh/*.pub` and configured `IdentityFile` entries with type, comment, SHA-256 fingerprint, file paths, Host usage, and private-key file status.
+- One-click public key and fingerprint copying, plus a ready `ssh-copy-id` command for any SSH alias or `user@host`. Private-key permission warnings include a copyable `chmod` fix.
+- SSH keys sidebar badge, user-guide section, README/website documentation, and tests.
+
+### Changed
+
+- README, website, and in-app user guide now cover public keys and `ssh-copy-id`.
+
+### Security
+
+- The SSH keys view reads only public key files. Private keys are checked with file metadata only; their contents are never read or returned.
+
 ## [1.10.0] - 2026-12-26
 
 ### Changed

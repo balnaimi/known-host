@@ -104,6 +104,11 @@
             <span class="navlabel" data-i18n="actions.backups">Backups</span>
             <span class="navbadge" id="backupCount">0</span>
           </button>
+          <button type="button" class="navitem" id="keysBtn" data-i18n-title="actions.keysTitle" data-i18n-aria-label="actions.keysTitle">
+            <svg class="icon"><use href="#i-key"/></svg>
+            <span class="navlabel" data-i18n="actions.keys">SSH keys</span>
+            <span class="navbadge" id="keysBadge" hidden></span>
+          </button>
           <button type="button" class="navitem" id="healthBtn" data-i18n-title="actions.healthTitle">
             <svg class="icon"><use href="#i-shield"/></svg>
             <span class="navlabel" data-i18n="actions.health">SSH health</span>
@@ -125,7 +130,7 @@
             <span class="statusdot"></span>
             <span data-i18n="sidebar.local">Local-first</span>
           </div>
-          <span class="version" id="versionLabel">v1.10.0</span>
+          <span class="version" id="versionLabel">v1.11.0</span>
         </div>
       </aside>
 

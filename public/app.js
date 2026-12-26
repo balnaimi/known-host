@@ -678,9 +678,227 @@ async function openHealth() {
   }
 }
 
+/* ---------------------------------------------------------------- SSH keys */
+
+function keyTypeLabel(type) {
+  const labels = {
+    'ssh-ed25519': 'ED25519',
+    'ssh-rsa': 'RSA',
+    'ssh-dss': 'DSA',
+    'ecdsa-sha2-nistp256': 'ECDSA 256',
+    'ecdsa-sha2-nistp384': 'ECDSA 384',
+    'ecdsa-sha2-nistp521': 'ECDSA 521',
+    'sk-ssh-ed25519@openssh.com': 'ED25519-SK',
+    'sk-ecdsa-sha2-nistp256@openssh.com': 'ECDSA-SK',
+  };
+  return labels[String(type || '')] || String(type || '') || t('keys.unnamed');
+}
+
+function keyHomePath(value, home) {
+  const file = String(value || '');
+  const root = String(home || '').replace(/\/$/, '');
+  if (root && (file === root || file.startsWith(`${root}/`))) return `~${file.slice(root.length)}`;
+  return shortPath(file);
+}
+
+function keyPrivateText(key) {
+  if (key.privateProblem === 'missing') return t('keys.private.missing');
+  if (key.privateProblem === 'not-file') return t('keys.private.notFile');
+  if (key.privateProblem === 'permissions') return t('keys.private.permissions', { mode: key.privateMode || '—' });
+  return t('keys.private.ok', { mode: key.privateMode || '—' });
+}
+
+function keyCommandPath(value, home) {
+  const file = String(value || '');
+  const root = String(home || '').replace(/\/$/, '');
+  if (root && (file === root || file.startsWith(`${root}/`))) {
+    const tildePath = `~${file.slice(root.length)}`;
+    if (/^[A-Za-z0-9_@%+=:,./~-]+$/.test(tildePath)) return tildePath;
+  }
+  return shellQuoteArg(file);
+}
+
+function keyInstallCommand(key, target, home) {
+  const destination = String(target || '').trim();
+  if (!key || !destination) return '';
+  return `ssh-copy-id -i ${keyCommandPath(key.publicPath, home)} ${shellQuoteArg(destination)}`;
+}
+
+function updateKeysBadge(count) {
+  if (!dom.keysBadge) return;
+  dom.keysBadge.hidden = false;
+  dom.keysBadge.textContent = fmt(Number(count) || 0);
+}
+
+async function refreshKeysBadge() {
+  try {
+    const data = await api('/api/keys');
+    updateKeysBadge(data.keys?.length || 0);
+  } catch {
+    /* The sidebar stays usable if key inspection is unavailable. */
+  }
+}
+
+function renderKeysModal(data) {
+  const keys = Array.isArray(data.keys) ? data.keys : [];
+  const home = data.shellHome || data.home || '';
+  const targets = Array.isArray(data.targets) ? data.targets : [];
+  const summary = data.summary || {};
+  const cards = keys.map((key, index) => {
+    const aliases = Array.isArray(key.aliases) ? key.aliases : [];
+    const installTargets = Array.isArray(key.installTargets) ? key.installTargets : [];
+    const defaultTarget = installTargets[0] || '';
+    const command = keyInstallCommand(key, defaultTarget, home);
+    const privateWarn = key.privateSeverity === 'warn';
+    const fileName = String(key.publicPath || '').split('/').pop() || '';
+    const fileNameLabel = fileName.replace(/\.pub$/, '') || t('keys.unnamed');
+    const label = String(key.comment || '').trim() || fileNameLabel;
+    const fixButton = key.privateFix
+      ? `<button type="button" class="iconbtn" data-copy-fix="${esc(key.privateFix)}" title="${esc(t('health.copyFix'))}" aria-label="${esc(t('health.copyFix'))}"><svg class="icon"><use href="#i-copy"/></svg></button>`
+      : '';
+    return `<article class="key-card">
+      <div class="key-head">
+        <span class="tag blue key-type">${esc(keyTypeLabel(key.type))}</span>
+        <div class="key-title-wrap">
+          <strong class="key-title">${esc(label)}</strong>
+          <span class="key-file">${esc(fileName)}</span>
+        </div>
+        <button type="button" class="btn primary key-copy-btn" data-copy-key="${index}"><svg class="icon"><use href="#i-copy"/></svg>${esc(t('keys.copy'))}</button>
+      </div>
+      <div>
+        <div class="key-public-label">${esc(t('keys.publicLabel'))}</div>
+        <pre class="key-public">${esc(key.publicKey || '')}</pre>
+      </div>
+      <div class="key-meta">
+        <div class="key-fp-row">
+          <span class="key-meta-label">${esc(t('keys.fingerprint'))}</span>
+          <code>${esc(key.fingerprint || '')}</code>
+          <button type="button" class="iconbtn" data-copy-fp="${index}" title="${esc(t('group.copyFp'))}" aria-label="${esc(t('group.copyFp'))}"><svg class="icon"><use href="#i-copy"/></svg></button>
+        </div>
+        <div class="key-meta-grid">
+          <div class="key-meta-item">
+            <span class="key-meta-label">${esc(t('keys.publicFile'))}</span>
+            <code title="${esc(key.publicPath || '')}">${esc(keyHomePath(key.publicPath, home))}</code>
+          </div>
+          <div class="key-meta-item">
+            <span class="key-meta-label">${esc(t('keys.privateFile'))}</span>
+            <code title="${esc(key.privatePath || '')}">${esc(keyHomePath(key.privatePath, home))}</code>
+            <span class="key-status ${privateWarn ? 'warn' : key.privateProblem ? 'info' : ''}">${esc(keyPrivateText(key))}${fixButton}</span>
+          </div>
+        </div>
+        <div class="key-used">
+          <span class="key-meta-label">${esc(t('keys.usedBy'))}</span>
+          <div class="key-aliases">${aliases.length
+            ? aliases.map((alias) => `<span class="tag alias">${esc(alias)}</span>`).join('')
+            : `<span class="key-unused">${esc(t('keys.unused'))}</span>`}</div>
+        </div>
+      </div>
+      <div class="key-install">
+        <div class="key-install-head">
+          <span class="key-meta-label">${esc(t('keys.install.title'))}</span>
+          <span class="key-install-hint">${esc(t('keys.install.hint'))}</span>
+        </div>
+        <div class="key-install-row">
+          <input type="text" class="key-target mono" list="keyHostTargets" data-key-target="${index}" value="${esc(defaultTarget)}" placeholder="${esc(t('keys.install.placeholder'))}" autocomplete="off" spellcheck="false" aria-label="${esc(t('keys.install.title'))}">
+          <button type="button" class="btn ghost" data-copy-install="${index}"${command ? '' : ' disabled'}><svg class="icon"><use href="#i-copy"/></svg>${esc(t('keys.install.copy'))}</button>
+        </div>
+        <code class="key-command" data-key-command="${index}"${command ? '' : ' hidden'}>${esc(command)}</code>
+      </div>
+    </article>`;
+  }).join('');
+
+  const summaryText = keys.length
+    ? t('keys.summary', { n: fmt(keys.length), used: fmt(summary.used || 0) })
+    : '';
+  const targetOptions = targets.map((target) => `<option value="${esc(target)}"></option>`).join('');
+  const body = keys.length
+    ? `<div class="keys-summary">${esc(summaryText)}</div>
+      <datalist id="keyHostTargets">${targetOptions}</datalist>
+      <div class="key-list">${cards}</div>`
+    : `<div class="keys-empty">
+        <div class="keys-empty-ico"><svg class="icon"><use href="#i-key"/></svg></div>
+        <h4>${esc(t('keys.emptyTitle'))}</h4>
+        <p>${esc(t('keys.emptyBody'))}</p>
+      </div>`;
+
+  const html = `<div class="modal">
+    <div class="modal-head">
+      <div class="modal-ico blue"><svg class="icon"><use href="#i-key"/></svg></div>
+      <div><h3>${esc(t('keys.title'))}</h3><div class="modal-sub">${esc(t('keys.subtitle'))}</div></div>
+      <button type="button" class="iconbtn modal-close" data-close="1" title="${esc(t('modal.backups.close'))}" aria-label="${esc(t('modal.backups.close'))}"><svg class="icon"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-note info"><svg class="icon"><use href="#i-info"/></svg><span>${esc(t('keys.note'))}</span></div>
+      ${body}
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn ghost" data-close="1" data-autofocus>${esc(t('modal.backups.close'))}</button>
+    </div>
+  </div>`;
+
+  openModal(html, (modal) => {
+    modal.addEventListener('click', (event) => {
+      const keyButton = event.target.closest('[data-copy-key]');
+      if (keyButton) {
+        const key = keys[Number(keyButton.dataset.copyKey)];
+        if (key) copyText(key.publicKey, t('keys.publicCopied'));
+        return;
+      }
+      const fpButton = event.target.closest('[data-copy-fp]');
+      if (fpButton) {
+        const key = keys[Number(fpButton.dataset.copyFp)];
+        if (key) copyText(key.fingerprint, t('toast.copied'));
+        return;
+      }
+      const fixButton = event.target.closest('[data-copy-fix]');
+      if (fixButton) {
+        copyText(fixButton.dataset.copyFix, t('toast.copied'));
+        return;
+      }
+      const installButton = event.target.closest('[data-copy-install]');
+      if (installButton) {
+        const index = Number(installButton.dataset.copyInstall);
+        const key = keys[index];
+        const input = modal.querySelector(`[data-key-target="${index}"]`);
+        const command = keyInstallCommand(key, input?.value, home);
+        if (command) copyText(command, t('keys.installCopied'));
+      }
+    });
+
+    modal.addEventListener('input', (event) => {
+      const input = event.target.closest('[data-key-target]');
+      if (!input) return;
+      const index = Number(input.dataset.keyTarget);
+      const key = keys[index];
+      const command = keyInstallCommand(key, input.value, home);
+      const code = modal.querySelector(`[data-key-command="${index}"]`);
+      const button = modal.querySelector(`[data-copy-install="${index}"]`);
+      if (code) {
+        code.hidden = !command;
+        code.textContent = command;
+      }
+      if (button) button.disabled = !command;
+    });
+  }, { wide: true });
+}
+
+async function openKeys() {
+  if (!dom.keysBtn) return;
+  dom.keysBtn.disabled = true;
+  try {
+    const data = await api('/api/keys');
+    updateKeysBadge(data.keys?.length || 0);
+    renderKeysModal(data);
+  } catch (error) {
+    handleApiError(error);
+  } finally {
+    dom.keysBtn.disabled = false;
+  }
+}
+
 /* --------------------------------------------------------------- guide */
 
-const GUIDE_SECTIONS = ['start', 'window', 'hosts', 'checks', 'connect', 'config', 'health', 'backups', 'safety', 'troubleshooting'];
+const GUIDE_SECTIONS = ['start', 'window', 'hosts', 'checks', 'connect', 'config', 'keys', 'health', 'backups', 'safety', 'troubleshooting'];
 
 function guideInlineHtml(text) {
   let html = esc(text);
@@ -784,6 +1002,7 @@ async function init() {
     renderFatal(error);
   }
   checkForUpdates({ manual: false });
+  refreshKeysBadge();
   connectFileEvents();
   setInterval(pollFile, 9000);
   window.addEventListener('focus', () => {
@@ -803,7 +1022,7 @@ function cacheDom() {
     'quitBtn', 'titlebar', 'titlebarView', 'viewTitle', 'viewSubtitle', 'viewEyebrow',
     'navHostsCount', 'navConfigCount', 'versionLabel', 'themeBtn', 'themeIcon',
     'winMin', 'winMax', 'winClose', 'winMaxIcon', 'updateBtn', 'updateBadge',
-    'healthBtn', 'healthBadge', 'guideBtn',
+    'keysBtn', 'keysBadge', 'healthBtn', 'healthBadge', 'guideBtn',
   ];
   for (const id of ids) dom[id] = document.getElementById(id);
 }
@@ -837,6 +1056,7 @@ function bindEvents() {
   dom.quitBtn.addEventListener('click', () => openQuitConfirm());
   dom.themeBtn.addEventListener('click', () => applyTheme(S.theme === 'dark' ? 'light' : 'dark', true));
   dom.backupsBtn.addEventListener('click', () => openBackups());
+  if (dom.keysBtn) dom.keysBtn.addEventListener('click', () => openKeys());
   if (dom.healthBtn) dom.healthBtn.addEventListener('click', () => openHealth());
   if (dom.guideBtn) dom.guideBtn.addEventListener('click', () => openGuide());
   if (dom.updateBtn) dom.updateBtn.addEventListener('click', () => checkForUpdates({ manual: true }));
@@ -1305,7 +1525,7 @@ function renderFrame() {
   dom.navHostsCount.textContent = S.data ? fmt(S.data.stats.servers) : '—';
   dom.navConfigCount.textContent = S.config ? fmt(S.config.stats.hosts) : '—';
   const state = activeState();
-  dom.versionLabel.textContent = state && state.meta && state.meta.version ? `v${state.meta.version}` : 'v1.10.0';
+  dom.versionLabel.textContent = state && state.meta && state.meta.version ? `v${state.meta.version}` : 'v1.11.0';
 
   updateThemeButton();
   updateWindowLabels();

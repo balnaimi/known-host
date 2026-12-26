@@ -1,6 +1,6 @@
 {
   "meta.title": "known-host — a Linux-only workspace for known_hosts and SSH config",
-  "meta.description": "A Linux-only native desktop app for cleaning up known_hosts, reviewing and replacing host keys safely, checking SSH health, resolving effective SSH settings, and editing SSH config.",
+  "meta.description": "A Linux-only native desktop app for cleaning up known_hosts, reviewing and replacing host keys safely, copying SSH public keys, checking SSH health, resolving effective SSH settings, and editing SSH config.",
   "skip": "Skip to content",
   "lang.label": "Language",
   "lang.english": "English",
@@ -17,7 +17,7 @@
   "hero.eyebrow": "Local-first SSH workspace",
   "hero.titleA": "Clean up your",
   "hero.titleB": "SSH clutter.",
-  "hero.lead": "A Linux-only native desktop app for the two SSH files that collect stale state. Review host keys with live checks, find DHCP collisions, edit SSH config safely, and keep automatic backups for every change.",
+  "hero.lead": "A Linux-only native desktop app for SSH host keys, config, and public keys. Review host keys with live checks, find DHCP collisions, edit SSH config safely, copy public keys, and keep automatic backups for every change.",
   "hero.download": "Download for Linux",
   "hero.source": "View source",
   "hero.meta.linux": "Linux x86_64 only",
@@ -103,7 +103,7 @@
   "features.connect.body": "Open a system terminal for any host or SSH config alias. Copy the exact SSH command, and after deleting an entry choose Delete & connect.",
   "features.review.title": "Review before you replace",
   "features.review.body": "When a live check finds a new key, compare stored and current fingerprints. Replace the old key with a backup, delete it, or connect after deleting.",
-  "features.health.title": "SSH health and effective settings",
-  "features.health.body": "Check file permissions, identity files, legacy algorithms, and ssh-agent. For each Host, resolve the configuration with ssh -G and test TCP reachability before connecting.",
+  "features.health.title": "SSH keys, health, and effective settings",
+  "features.health.body": "See and copy your public keys, copy fingerprints, and build a ready ssh-copy-id command for any Host. Check file permissions, identity files, legacy algorithms, and ssh-agent, and resolve each Host with ssh -G before connecting.",
   "hero.meta.license": "GPL-3.0-or-later"
 }

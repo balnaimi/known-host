@@ -17,7 +17,7 @@
   "hero.eyebrow": "Local-first SSH workspace",
   "hero.titleA": "Clean up your",
   "hero.titleB": "SSH clutter.",
-  "hero.lead": "A Linux-only native desktop app for SSH host keys, config, and public keys. Review host keys with live checks, find DHCP collisions, edit SSH config safely, copy public keys, and keep automatic backups for every change.",
+  "hero.lead": "A Linux-only native desktop app for SSH host keys, config, and public keys. Switch between Simple and Advanced modes, review host keys with live checks, find DHCP collisions, edit SSH config safely, install keys, and keep automatic backups for every change.",
   "hero.download": "Download for Linux",
   "hero.source": "View source",
   "hero.meta.linux": "Linux x86_64 only",
@@ -103,7 +103,13 @@
   "features.connect.body": "Open a system terminal for any host or SSH config alias. Copy the exact SSH command, and after deleting an entry choose Delete & connect.",
   "features.review.title": "Review before you replace",
   "features.review.body": "When a live check finds a new key, compare stored and current fingerprints. Replace the old key with a backup, delete it, or connect after deleting.",
-  "features.health.title": "SSH keys, health, and effective settings",
-  "features.health.body": "See and copy your public keys, copy fingerprints, and build a ready ssh-copy-id command for any Host. Check file permissions, identity files, legacy algorithms, and ssh-agent, and resolve each Host with ssh -G before connecting.",
-  "hero.meta.license": "GPL-3.0-or-later"
+  "features.health.title": "SSH health and effective settings",
+  "features.health.body": "Check file permissions, identity files, legacy algorithms, and ssh-agent. For each Host, resolve the configuration with ssh -G and test TCP reachability before connecting.",
+  "hero.meta.license": "GPL-3.0-or-later",
+  "features.keys.title": "SSH keys ready for servers",
+  "features.keys.body": "See and copy public keys, run ssh-copy-id from the app, copy a manual install command, inspect ssh-agent keys, restore missing .pub files, assign keys to Hosts, create new keys, and review key quality.",
+  "features.modes.title": "Simple and advanced modes",
+  "features.modes.body": "Simple is the default; switch to Advanced for filters, diagnostics, backups, key tools, and raw config access. Your choice is remembered.",
+  "features.updates.title": "Update checks and downloads",
+  "features.updates.body": "Checks GitHub Releases at launch and from the sidebar, and can download the AppImage in-app with SHA-256 verification before you install it yourself."
 }

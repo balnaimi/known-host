@@ -7,12 +7,13 @@
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-blue.svg)](LICENSE)
 [![Website](https://img.shields.io/badge/website-live-4f8ff7)](https://balnaimi.github.io/known-host/)
 
-A Linux-only native Electron desktop app for SSH host keys, config, and public keys. Project website: [balnaimi.github.io/known-host](https://balnaimi.github.io/known-host/).
+A Linux-only native Electron desktop app for SSH host keys, config, and public keys, with Simple and Advanced interface modes. Project website: [balnaimi.github.io/known-host](https://balnaimi.github.io/known-host/).
 
 - **`~/.ssh/known_hosts`** — search, verify live host keys, explain duplicate IPs, review and replace changed keys safely, remove stale entries, and connect.
 - **`~/.ssh/config`** — browse, add, edit, and delete `Host` blocks with a live preview, and resolve effective settings with `ssh -G`.
 - **Connected workflow** — open SSH in your Linux terminal, copy the exact command, delete changed entries, and connect.
-- **SSH keys** — view public keys from `~/.ssh` and configured identities, copy keys or fingerprints, and build ready `ssh-copy-id` commands.
+- **SSH keys** — view and copy public keys, launch `ssh-copy-id` or copy a manual install command, inspect ssh-agent keys, assign keys to Hosts, restore missing `.pub` files, create new keys, and review key quality.
+- **Simple and advanced modes** — show only the essentials or the full set of tools; the choice is saved.
 - **SSH health checks** — inspect permissions, identity files, legacy algorithms, and `ssh-agent` without changing anything.
 - **Instant file refresh** — external changes to `known_hosts` or `config` are detected and reloaded while the view is idle.
 - **Built-in user guide** — open a bilingual guide from the sidebar or press F1.
@@ -30,8 +31,8 @@ It is built for a common homelab problem: a server gets an old DHCP address, so 
 The ready-to-use Linux AppImage is published on the [Releases page](https://github.com/balnaimi/known-host/releases/latest). It is Linux-only and it is not committed to Git because the single-file Electron bundle is about 110 MB, above GitHub's 100 MB file limit.
 
 ```bash
-chmod +x known-host-1.11.0-x86_64.AppImage
-./known-host-1.11.0-x86_64.AppImage
+chmod +x known-host-1.12.0-x86_64.AppImage
+./known-host-1.12.0-x86_64.AppImage
 ```
 
 - Opens a native window directly; the app UI does not load in a browser tab. Update release links open in your system browser.
@@ -41,7 +42,7 @@ chmod +x known-host-1.11.0-x86_64.AppImage
 - If FUSE is unavailable on your system:
 
 ```bash
-APPIMAGE_EXTRACT_AND_RUN=1 ./known-host-1.11.0-x86_64.AppImage
+APPIMAGE_EXTRACT_AND_RUN=1 ./known-host-1.12.0-x86_64.AppImage
 ```
 
 Requirements for the AppImage: x86_64 Linux and FUSE 2. Everything else is bundled. The app targets Node.js 24+ for development and for building from source. The AppImage bundles Electron 45.8.2 (Chromium 156, Node.js 24.24.0).
@@ -55,11 +56,12 @@ The update check is a read-only HTTPS GET to `api.github.com` and sends no SSH d
 ## Interface
 
 - Custom window titlebar with minimize, maximize, and close controls.
-- Sidebar navigation with counts for `known_hosts`, `SSH config`, backups, and public keys.
+- Sidebar navigation with counts for `known_hosts`, `SSH config`, backups, and public keys; Backups and SSH health appear in Advanced mode.
+- **Simple / Advanced** switch at the top of the sidebar; Simple is the default, and the choice is remembered.
 - Light and dark themes, controlled from the sun/moon button.
 - English (default) and Arabic (RTL) interfaces, controlled from the language button.
 - Built-in English and Arabic user guide from the System sidebar (F1).
-- The window has a 1040×700 minimum size, and remembers the last view and sort order.
+- The window has a 1040×700 minimum size, and remembers the last view, sort order, and interface mode.
 
 ![Light theme](docs/desktop-light.png)
 
@@ -72,7 +74,7 @@ The update check is a read-only HTTPS GET to `api.github.com` and sends no SSH d
 
 ## User guide
 
-The **User guide** button in the System sidebar (or **F1**) opens the built-in guide. It covers the window, `known_hosts`, live checks and changed keys, connecting, SSH config, SSH keys, SSH health, backups, privacy, and troubleshooting. The guide is available in English and Arabic; its text lives with the rest of the UI copy in `public/locales/en.json` and `public/locales/ar.json`.
+The **User guide** button in the System sidebar (or **F1**) opens the built-in guide. It covers the window, Simple and Advanced modes, `known_hosts`, live checks and changed keys, connecting, SSH config, SSH keys, SSH health, backups, privacy, and troubleshooting. The guide is available in English and Arabic; its text lives with the rest of the UI copy in `public/locales/en.json` and `public/locales/ar.json`.
 
 ![User guide](docs/guide.png)
 
@@ -88,6 +90,18 @@ The renderer loads both files at startup and switches language without reloading
 The project website is bilingual as well. It opens in English by default, and the language selector in the header switches to Arabic with RTL layout and Arabic-interface screenshots. The website copy lives in `docs/locales/en.json` and `docs/locales/ar.json`; the English source files stay English, and an early script restores a saved language before the page paints.
 
 To add another language, add a locale file, include it in the loader in `public/app.js`, and update the language switch. English remains the fallback for missing keys.
+
+## Simple and advanced modes
+
+The **Simple / Advanced** switch at the top of the sidebar controls how much advanced tooling is visible. **Simple** is the default for a fresh profile; the choice is stored in the desktop profile.
+
+- **Simple** keeps search, live checks, Connect and Delete, SSH config editing, and copying public keys and `ssh-copy-id` commands. It hides statistics, filters, raw config and effective settings, backups, SSH health, and advanced key diagnostics/actions.
+- **Advanced** adds known_hosts statistics and filters, per-key fingerprint details, raw config views, effective settings and TCP tests, Backups, SSH health, ssh-agent keys, key quality, missing public-file recovery, direct terminal installs, Host assignment, and new-key creation.
+- Switching modes only changes what is visible. It never edits files, keys, or permissions.
+
+Simple mode (the default):
+
+![Simple mode](docs/simple.png)
 
 ## Cleanup workflow
 
@@ -178,14 +192,19 @@ It does not change permissions, files, or the agent and makes no network request
 
 ## SSH keys
 
-The **SSH keys** button in the System sidebar lists readable public keys from `~/.ssh/*.pub` and any key referenced by an `IdentityFile` directive. Each card shows its type, comment, public key line, SHA-256 fingerprint, public and private key paths, private-key file status, and the Host blocks that use it.
+The **SSH keys** button in the System sidebar lists readable public keys from `~/.ssh/*.pub` and any key referenced by an `IdentityFile` directive. Each card shows its type, comment, public key line, SHA-256 fingerprint, public and private key paths, private-key file status, Host-block usage, key size, modification time, and quality flags.
 
 - **Copy public key** copies the full one-line key for pasting into a server's `~/.ssh/authorized_keys`.
-- Type an SSH alias or `user@host` under **Add to a server** to generate and copy `ssh-copy-id -i <public-key> <target>`.
-- The view reads public key files and uses `stat` on private-key paths for existence and permissions. It never displays or returns private-key contents and never changes keys, permissions, or `ssh-agent`.
-- Private keys without a matching `.pub` file are not listed. Create the public file in a terminal with `ssh-keygen -y -f ~/.ssh/id_ed25519 > ~/.ssh/id_ed25519.pub`; you may be asked for the passphrase.
+- Type or choose a Host under **Add to a server**. **Copy ssh-copy-id** copies a ready `ssh-copy-id -i <public-key> <target>` command; **Install on server** opens it in your terminal. The app is not involved in the prompts.
+- **Copy manual command** copies an SSH command that appends the key without requiring `ssh-copy-id`.
+- **Assign to Host** opens the Host editor with the key's private path prefilled as `IdentityFile`; review the preview and save. SSH config cards that use a key get a **View key** button.
+- **Add to ssh-agent** opens `ssh-add <private-key>` in your terminal. Keys loaded in the agent appear in the **ssh-agent** section, and matching file cards are marked **Loaded in ssh-agent**.
+- **Missing public keys** lists configured private keys without a readable `.pub` file. **Create .pub** opens `ssh-keygen -y -f <private> > <public>` in the terminal; you may be asked for the passphrase.
+- **New key** opens `ssh-keygen` in the terminal. Choose type, size, comment, and private-key path; the public file is written alongside it. The app never receives or stores the passphrase.
+- Search and filters narrow readable key files by use, agent status, issues, type, or Host text; missing-public and agent entries also follow the search.
+- The view reads public key files and uses `stat` for private-key existence and permissions. It never displays or returns private-key contents and never changes keys or permissions by itself.
 
-The SSH keys badge shows how many readable public keys were found. It is refreshed at startup and when the sidebar button is used; key files are not watched for live changes.
+The SSH keys badge shows how many readable public keys were found. It is refreshed at startup and when the sidebar button is used; key files are not watched for live changes. Key-management commands run only after an explicit click and require an interactive terminal.
 
 ![SSH keys](docs/keys.png)
 
@@ -242,7 +261,7 @@ Server environment variables apply to both the desktop app and its development p
 Example:
 
 ```bash
-KH_HOME=/tmp/kh-demo KH_MAX_BACKUPS=100 ./known-host-1.11.0-x86_64.AppImage
+KH_HOME=/tmp/kh-demo KH_MAX_BACKUPS=100 ./known-host-1.12.0-x86_64.AppImage
 ```
 
 ## Security notes
@@ -252,6 +271,7 @@ KH_HOME=/tmp/kh-demo KH_MAX_BACKUPS=100 ./known-host-1.11.0-x86_64.AppImage
 - Live checks run `ssh-keyscan` against visible hosts, TCP tests connect to the resolved host and port, and Connect starts an SSH session; all three happen only when you trigger them. SSH health checks and `ssh -G` are local and make no network request.
 - Browser mode is a development-only preview on `127.0.0.1`. It has no authentication, is not the shipped desktop app, is not intended for mobile devices, and cannot bind to a LAN interface.
 - The app needs write access to `known_hosts` and `config`. If either file is read-only, a banner appears and writes are disabled.
+- SSH key actions (`ssh-copy-id`, `ssh-keygen`, and `ssh-add`) run only after you click their button and open in the user's terminal. `known-host` does not receive or store passphrases. The key view reads public key files and uses file metadata for private-key status; private-key contents are never read or returned.
 
 ## Development
 
@@ -289,7 +309,7 @@ npm install
 
 - The script uses `node_modules/electron/dist`, or you can pass `ELECTRON_DIST=/path/to/electron/dist`.
 - It uses a cached `appimagetool` in `.cache/` or downloads one if missing.
-- Output: `dist/known-host-1.11.0-x86_64.AppImage` and its `.sha256` checksum.
+- Output: `dist/known-host-1.12.0-x86_64.AppImage` and its `.sha256` checksum.
 - Electron is pinned to version 45.8.2 in `package.json`. `npm install` runs the package's `postinstall` hook to download the Electron runtime.
 
 ## Release process
@@ -302,8 +322,8 @@ The [Release workflow](.github/workflows/release.yml) publishes a GitHub release
 4. Tag the commit and push the tag.
 
 ```bash
-git tag -a v1.11.0 -m "known-host 1.11.0"
-git push origin v1.11.0
+git tag -a v1.12.0 -m "known-host 1.12.0"
+git push origin v1.12.0
 ```
 
 The workflow verifies that the tag matches `package.json`, installs Electron, runs the tests, builds the AppImage, extracts the matching `CHANGELOG.md` section as the release notes, and uploads both the AppImage and its `.sha256` file to the GitHub release. It fails if the changelog section for the tag version is missing. The [Tests workflow](.github/workflows/ci.yml) runs the suite on Node 24 and 26 for pushes and pull requests, and release builds use Node 26.
@@ -314,7 +334,7 @@ The workflow verifies that the tag matches `package.json`, installs Electron, ru
 npm test
 ```
 
-Tests cover both file parsers, exact-token deletion, CRLF endings, hashed HMAC entries, SSH config block editing, duplicate prevention, insertion before `Host *`/`Match`, backup and restore, stale-write rejection (409), safe key replacement, SSH health checks, public-key discovery and fingerprinting, `ssh -G` resolution, TCP probes, terminal argument handling, SSE file notifications, the in-app user guide and its localization, in-app update asset validation and download verification, license metadata, localization integrity for the app and the project website, update-check version and release parsing, and release-note extraction from `CHANGELOG.md`.
+Tests cover both file parsers, exact-token deletion, CRLF endings, hashed HMAC entries, SSH config block editing, duplicate prevention, insertion before `Host *`/`Match`, backup and restore, stale-write rejection (409), safe key replacement, SSH health checks, public-key discovery, key quality and ssh-agent matching, missing public-file recovery, key-action validation and argument planning, interface-mode visibility and persistence, profile preference persistence, `ssh -G` resolution, TCP probes, terminal argument handling, SSE file notifications, the in-app user guide and its localization, in-app update asset validation and download verification, license metadata, localization integrity for the app and the project website, update-check version and release parsing, and release-note extraction from `CHANGELOG.md`.
 
 ## Project structure
 
@@ -322,6 +342,8 @@ Tests cover both file parsers, exact-token deletion, CRLF endings, hashed HMAC e
 electron/main.cjs       Electron window, hidden menu, IPC, server lifecycle
 electron/preload.cjs    Narrow window-control and terminal-launch bridge
 electron/terminal.cjs   Linux terminal detection and SSH launch arguments
+electron/key-actions.cjs  Validated ssh-copy-id, ssh-keygen, and ssh-add terminal actions
+electron/preferences.cjs  Profile-backed UI preferences across random local ports
 electron/update-download.cjs  Allowlisted AppImage download and SHA-256 verification
 server.mjs              Internal HTTP server, JSON API, SSE file events
 lib/known-hosts.mjs     known_hosts parsing, grouping, fingerprints, exact deletion
@@ -337,7 +359,7 @@ lib/updates.mjs         GitHub release lookup and version comparison
 public/                 UI (HTML, CSS, JS, no framework)
 public/locales/         en.json and ar.json UI translation files
 public/fonts/           Bundled Inter and Tajawal fonts
-public/theme-init.js    Theme and language direction before first paint
+public/theme-init.js    Theme, language, and interface mode before first paint
 packaging/              AppRun, desktop entry, and icon
 build-appimage.sh       Electron AppImage build and checksum
 test/                   node:test suites

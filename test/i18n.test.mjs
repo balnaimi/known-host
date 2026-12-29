@@ -66,7 +66,7 @@ test('every literal UI key exists in both locale files', async () => {
 
 test('interface defaults to English and left-to-right', async () => {
   const { html, app } = await locales();
-  assert.match(html, /<html lang="en" dir="ltr" data-theme="dark">/);
+  assert.match(html, /<html lang="en" dir="ltr" data-theme="dark" data-mode="simple">/);
   assert.match(app, /lang: storage\.get\('kh-lang'\) === 'ar' \? 'ar' : 'en'/);
   assert.match(app, /\/locales\/en\.json/);
   assert.match(app, /\/locales\/ar\.json/);

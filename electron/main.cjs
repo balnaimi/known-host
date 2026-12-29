@@ -5,7 +5,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { launchSsh } = require('./terminal.cjs');
+const { runKeyAction } = require('./key-actions.cjs');
 const { downloadUpdateFile, validateUpdateRequest } = require('./update-download.cjs');
+const { Preferences } = require('./preferences.cjs');
 
 const APP_NAME = 'known-host';
 const ROOT = path.join(__dirname, '..');
@@ -19,12 +21,14 @@ app.setDesktopName('known-host.desktop');
 const appDataDir = app.getPath('appData');
 const userDataDir = path.join(appDataDir, 'known-host');
 const legacyUserDataDir = path.join(appDataDir, 'ssh-manager');
+let preferences = null;
 try {
   if (!fs.existsSync(userDataDir) && fs.existsSync(legacyUserDataDir)) {
     fs.renameSync(legacyUserDataDir, userDataDir);
   }
   fs.mkdirSync(userDataDir, { recursive: true });
   app.setPath('userData', userDataDir);
+  preferences = new Preferences(path.join(userDataDir, 'preferences.json'));
 } catch {
   /* fall back to Electron's default userData location */
 }
@@ -195,9 +199,34 @@ ipcMain.on('window:close', (event) => {
 });
 ipcMain.handle('window:is-maximized', (event) => Boolean(windowFromEvent(event)?.isMaximized()));
 
+ipcMain.on('app:preferences-read', (event) => {
+  event.returnValue = preferences ? preferences.all() : {};
+});
+
+ipcMain.on('app:preferences-write', (_event, key, value) => {
+  if (preferences) preferences.set(String(key), String(value));
+});
+
 ipcMain.handle('app:connect-ssh', async (event, request) => {
   if (!windowFromEvent(event)) return { ok: false, error: 'bad-window' };
   return launchSsh(request || {});
+});
+
+ipcMain.handle('app:key-action', async (event, request) => {
+  if (!windowFromEvent(event)) return { ok: false, error: 'bad-window' };
+  return runKeyAction(request || {});
+});
+
+ipcMain.handle('app:open-path', async (event, target) => {
+  if (!windowFromEvent(event)) return false;
+  try {
+    const resolved = path.resolve(String(target || ''));
+    const stat = await fs.promises.stat(resolved);
+    if (!stat.isDirectory()) return false;
+    return (await shell.openPath(resolved)) === '';
+  } catch {
+    return false;
+  }
 });
 
 ipcMain.handle('app:update-download', async (event, request) => {

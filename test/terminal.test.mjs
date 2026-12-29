@@ -45,3 +45,9 @@ test('finds executables on PATH and reports missing terminals', async (t) => {
   assert.deepEqual(result, { ok: false, error: 'no-terminal' });
   assert.deepEqual(terminal.launchSsh({ target: '-bad' }, { PATH: dir }), { ok: false, error: 'bad-ssh-target' });
 });
+
+test('generic terminal launch rejects empty or multiline arguments', () => {
+  assert.deepEqual(terminal.launchProgram([], {}), { ok: false, error: 'bad-command' });
+  assert.deepEqual(terminal.launchProgram(['/usr/bin/ssh', 'bad\narg'], {}), { ok: false, error: 'bad-command' });
+  assert.deepEqual(terminal.launchProgram(['/usr/bin/ssh', ''], {}), { ok: false, error: 'bad-command' });
+});

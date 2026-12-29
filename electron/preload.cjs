@@ -4,9 +4,28 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 let maximizeListener = null;
 let updateProgressListener = null;
+let preferenceState = {};
+try {
+  const initial = ipcRenderer.sendSync('app:preferences-read');
+  if (initial && typeof initial === 'object' && !Array.isArray(initial)) preferenceState = { ...initial };
+} catch {
+  preferenceState = {};
+}
 
 contextBridge.exposeInMainWorld('desktop', {
   platform: process.platform,
+  preferences: {
+    get(key) {
+      const value = preferenceState[String(key)];
+      return typeof value === 'string' ? value : null;
+    },
+    set(key, value) {
+      const name = String(key);
+      const text = String(value);
+      preferenceState[name] = text;
+      ipcRenderer.send('app:preferences-write', name, text);
+    },
+  },
   minimize() {
     ipcRenderer.send('window:minimize');
   },
@@ -30,6 +49,12 @@ contextBridge.exposeInMainWorld('desktop', {
   },
   connectSsh(target) {
     return ipcRenderer.invoke('app:connect-ssh', target || {});
+  },
+  keyAction(request) {
+    return ipcRenderer.invoke('app:key-action', request || {});
+  },
+  openPath(target) {
+    return ipcRenderer.invoke('app:open-path', String(target || ''));
   },
   downloadUpdate(request) {
     return ipcRenderer.invoke('app:update-download', request || {});

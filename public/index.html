@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" dir="ltr" data-theme="dark">
+<html lang="en" dir="ltr" data-theme="dark" data-mode="simple">
 <head>
   <meta charset="utf-8">
   <meta name="color-scheme" content="dark light">
@@ -83,6 +83,14 @@
           </div>
         </div>
 
+        <div class="sidebar-mode" id="modeSwitch" role="group" data-i18n-aria-label="mode.label">
+          <span class="sidebar-mode-label" data-i18n="mode.label">Mode</span>
+          <div class="mode-tabs">
+            <button type="button" class="mode-tab active" data-mode="simple" aria-pressed="true" data-i18n="mode.simple" data-i18n-title="mode.simpleTitle">Simple</button>
+            <button type="button" class="mode-tab" data-mode="advanced" aria-pressed="false" data-i18n="mode.advanced" data-i18n-title="mode.advancedTitle">Advanced</button>
+          </div>
+        </div>
+
         <div class="sidebar-scroll">
           <div class="sidebar-label" data-i18n="nav.workspace">Workspace</div>
           <nav class="nav" id="viewTabs" role="tablist" aria-label="views">
@@ -99,7 +107,7 @@
           </nav>
 
           <div class="sidebar-label" data-i18n="nav.system">System</div>
-          <button type="button" class="navitem" id="backupsBtn">
+          <button type="button" class="navitem advanced-only" id="backupsBtn">
             <svg class="icon"><use href="#i-archive"/></svg>
             <span class="navlabel" data-i18n="actions.backups">Backups</span>
             <span class="navbadge" id="backupCount">0</span>
@@ -109,7 +117,7 @@
             <span class="navlabel" data-i18n="actions.keys">SSH keys</span>
             <span class="navbadge" id="keysBadge" hidden></span>
           </button>
-          <button type="button" class="navitem" id="healthBtn" data-i18n-title="actions.healthTitle">
+          <button type="button" class="navitem advanced-only" id="healthBtn" data-i18n-title="actions.healthTitle">
             <svg class="icon"><use href="#i-shield"/></svg>
             <span class="navlabel" data-i18n="actions.health">SSH health</span>
             <span class="navbadge" id="healthBadge" hidden></span>
@@ -130,7 +138,7 @@
             <span class="statusdot"></span>
             <span data-i18n="sidebar.local">Local-first</span>
           </div>
-          <span class="version" id="versionLabel">v1.11.0</span>
+          <span class="version" id="versionLabel">v1.12.0</span>
         </div>
       </aside>
 
@@ -164,7 +172,7 @@
         <div class="content">
           <div class="app" id="appContent">
             <section class="view" id="hostsView">
-              <section class="stats" id="stats" aria-label="summary"></section>
+              <section class="stats advanced-only" id="stats" aria-label="summary"></section>
 
               <div class="banners" id="banners"></div>
 
@@ -178,7 +186,7 @@
                   </button>
                 </div>
                 <div class="toolbar-row">
-                  <div class="filters" id="filters" role="group"></div>
+                  <div class="filters advanced-only" id="filters" role="group"></div>
                   <div class="toolbar-end">
                     <div class="selectwrap">
                       <select id="sortSelect"></select>
@@ -210,7 +218,7 @@
             </section>
 
             <section class="view" id="configView" hidden>
-              <section class="stats" id="configStats" aria-label="config summary"></section>
+              <section class="stats advanced-only" id="configStats" aria-label="config summary"></section>
 
               <div class="banners" id="configBanners"></div>
 
@@ -224,13 +232,13 @@
                   </button>
                 </div>
                 <div class="toolbar-row">
-                  <div class="config-hint" id="configHint"></div>
+                  <div class="config-hint advanced-only" id="configHint"></div>
                   <div class="toolbar-end">
                     <button type="button" class="btn primary" id="configAddBtn">
                       <svg class="icon"><use href="#i-plus"/></svg>
                       <span data-i18n="config.add">Add host</span>
                     </button>
-                    <button type="button" class="btn ghost" id="configRawBtn">
+                    <button type="button" class="btn ghost advanced-only" id="configRawBtn">
                       <svg class="icon"><use href="#i-file"/></svg>
                       <span data-i18n="config.raw">View file</span>
                     </button>
@@ -255,11 +263,11 @@
                 </button>
               </section>
 
-              <section class="readonly-panel" id="configReadonly" hidden></section>
+              <section class="readonly-panel advanced-only" id="configReadonly" hidden></section>
             </section>
 
             <footer class="foot">
-              <div class="foot-item"><svg class="icon"><use href="#i-archive"/></svg><span id="footBackup">…</span></div>
+              <div class="foot-item advanced-only"><svg class="icon"><use href="#i-archive"/></svg><span id="footBackup">…</span></div>
               <div class="foot-item"><svg class="icon"><use href="#i-shield"/></svg><span data-i18n="footer.local">SSH files and keys stay on your machine — no key ever leaves it.</span></div>
               <div class="foot-item"><kbd>/</kbd><span data-i18n="footer.shortcuts">search</span> <kbd>Esc</kbd><span data-i18n="footer.shortcuts2">close</span></div>
             </footer>

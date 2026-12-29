@@ -88,11 +88,19 @@ function launchSsh({ target, port, configFile } = {}, env = process.env) {
   if (!sshArgs) return { ok: false, error: 'bad-ssh-target' };
   const ssh = findExecutable('ssh', env.PATH || '');
   if (!ssh) return { ok: false, error: 'ssh-missing' };
+  const result = launchProgram([ssh, ...sshArgs], env);
+  return result.ok ? result : { ok: false, error: 'no-terminal' };
+}
 
+function launchProgram(argv, env = process.env) {
+  if (!Array.isArray(argv) || !argv.length) return { ok: false, error: 'bad-command' };
+  if (argv.some((arg) => typeof arg !== 'string' || !arg || /[\0\r\n]/.test(arg))) {
+    return { ok: false, error: 'bad-command' };
+  }
   for (const candidate of candidateTerminals(env)) {
     const terminal = findExecutable(candidate, env.PATH || '');
     if (!terminal) continue;
-    const args = terminalArgs(candidate, [ssh, ...sshArgs]);
+    const args = terminalArgs(candidate, argv);
     try {
       const child = spawn(terminal, args, {
         detached: true,
@@ -114,6 +122,7 @@ module.exports = {
   buildSshArgs,
   candidateTerminals,
   findExecutable,
+  launchProgram,
   launchSsh,
   terminalArgs,
 };

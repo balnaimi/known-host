@@ -40,6 +40,14 @@ test('release notes for 1.4.1 mention the transparent icon fix', async () => {
   assert.match(notes, /compare\/v1\.4\.0\.\.\.v1\.4\.1/);
 });
 
+test('release notes for 1.12.0 describe modes and key actions', async () => {
+  const notes = extractReleaseNotes(await changelog(), '1.12.0');
+  assert.match(notes, /Simple and Advanced interface modes/);
+  assert.match(notes, /ssh-copy-id/);
+  assert.match(notes, /Profile-backed preferences/);
+  assert.match(notes, /compare\/v1\.11\.0\.\.\.v1\.12\.0/);
+});
+
 test('release notes for 1.11.0 describe the SSH keys view', async () => {
   const notes = extractReleaseNotes(await changelog(), '1.11.0');
   assert.match(notes, /SSH keys view/);

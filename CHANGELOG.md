@@ -4,6 +4,25 @@ All notable changes to known-host are documented here. Versions follow Semantic 
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-29
+
+### Added
+
+- Simple and Advanced interface modes at the top of the sidebar. Simple is the default and keeps the essentials; Advanced shows the full toolset. The choice is saved.
+- SSH key actions in the user's terminal: direct `ssh-copy-id` install, a manual install-command fallback, `Add to ssh-agent`, missing `.pub` recovery with `ssh-keygen -y`, and new key generation. Passphrases are entered in the terminal and never handled by the app.
+- Expanded SSH key inventory: ssh-agent keys with fingerprint matching, key size and modification time, weak/legacy/duplicate/unused/missing-private/permission flags, Host-aware target picker, Assign to Host with config preview, View key from SSH config cards, Open folder, and search/filter controls.
+- Profile-backed preferences for interface mode, language, theme, view, and sort.
+
+### Changed
+
+- README, website feature cards, and the in-app user guide now cover Simple/Advanced modes and the expanded key workflow.
+- SSH key search and filters include missing-public and agent entries.
+- SSH config Host editing now normalizes multi-alias Host blocks correctly.
+
+### Fixed
+
+- UI preferences now persist across app launches even though the internal server uses a random loopback port.
+
 ## [1.11.0] - 2026-12-26
 
 ### Added

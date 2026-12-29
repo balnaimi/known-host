@@ -24,9 +24,20 @@ async function loadLocales() {
 
 const storage = {
   get(key) {
+    try {
+      if (window.desktop && window.desktop.preferences && typeof window.desktop.preferences.get === 'function') {
+        const value = window.desktop.preferences.get(key);
+        if (value !== null && value !== undefined) return value;
+      }
+    } catch { /* fall through */ }
     try { return localStorage.getItem(key); } catch { return null; }
   },
   set(key, value) {
+    try {
+      if (window.desktop && window.desktop.preferences && typeof window.desktop.preferences.set === 'function') {
+        window.desktop.preferences.set(key, value);
+      }
+    } catch { /* ignore */ }
     try { localStorage.setItem(key, value); } catch { /* private mode */ }
   },
 };
@@ -34,6 +45,7 @@ const storage = {
 const S = {
   lang: storage.get('kh-lang') === 'ar' ? 'ar' : 'en',
   view: storage.get('kh-view') === 'config' ? 'config' : 'hosts',
+  mode: storage.get('kh-mode') === 'advanced' ? 'advanced' : 'simple',
   data: null,
   byId: new Map(),
   search: '',
@@ -680,6 +692,12 @@ async function openHealth() {
 
 /* ---------------------------------------------------------------- SSH keys */
 
+const KEYGEN_SPECS = {
+  ed25519: { label: 'Ed25519', bits: ['256'], defaultBits: '256' },
+  rsa: { label: 'RSA', bits: ['3072', '4096'], defaultBits: '3072' },
+  ecdsa: { label: 'ECDSA', bits: ['256', '384', '521'], defaultBits: '256' },
+};
+
 function keyTypeLabel(type) {
   const labels = {
     'ssh-ed25519': 'ED25519',
@@ -694,6 +712,14 @@ function keyTypeLabel(type) {
   return labels[String(type || '')] || String(type || '') || t('keys.unnamed');
 }
 
+function keyTypeCategory(type) {
+  const value = String(type || '');
+  if (value === 'ssh-ed25519' || value.startsWith('sk-ssh-ed25519')) return 'ed25519';
+  if (value === 'ssh-rsa') return 'rsa';
+  if (value.startsWith('ecdsa-sha2-') || value.startsWith('sk-ecdsa-')) return 'ecdsa';
+  return 'other';
+}
+
 function keyHomePath(value, home) {
   const file = String(value || '');
   const root = String(home || '').replace(/\/$/, '');
@@ -704,8 +730,73 @@ function keyHomePath(value, home) {
 function keyPrivateText(key) {
   if (key.privateProblem === 'missing') return t('keys.private.missing');
   if (key.privateProblem === 'not-file') return t('keys.private.notFile');
+  if (key.privateProblem === 'unreadable') return t('keys.private.unreadable');
   if (key.privateProblem === 'permissions') return t('keys.private.permissions', { mode: key.privateMode || '—' });
   return t('keys.private.ok', { mode: key.privateMode || '—' });
+}
+
+function keyQualityFlags(key) {
+  const quality = key.quality || {};
+  const flags = [];
+  if (quality.weak) flags.push('weak');
+  if (quality.legacy) flags.push('legacy');
+  if (quality.duplicate) flags.push('duplicate');
+  if (quality.unused) flags.push('unused');
+  if (quality.publicOnly) flags.push('publicOnly');
+  if (quality.privatePermissions) flags.push('privatePermissions');
+  if (quality.privateNotFile) flags.push('privateNotFile');
+  if (quality.privateUnreadable) flags.push('privateUnreadable');
+  if (quality.inAgent) flags.push('inAgent');
+  return flags;
+}
+
+function keyHasIssue(key) {
+  const quality = key.quality || {};
+  return Boolean(
+    quality.weak
+    || quality.legacy
+    || quality.duplicate
+    || quality.publicOnly
+    || quality.privatePermissions
+    || quality.privateNotFile
+    || quality.privateUnreadable
+  );
+}
+
+function keyQualityTags(key) {
+  const quality = key.quality || {};
+  const tags = [];
+  if (quality.legacy) tags.push(`<span class="tag danger">${esc(t('keys.quality.legacy'))}</span>`);
+  else if (quality.weak) tags.push(`<span class="tag warn">${esc(t('keys.quality.weak'))}</span>`);
+  if (quality.duplicate) tags.push(`<span class="tag warn">${esc(t('keys.quality.duplicate'))}</span>`);
+  if (quality.publicOnly) tags.push(`<span class="tag warn">${esc(t('keys.quality.publicOnly'))}</span>`);
+  if (quality.privatePermissions) tags.push(`<span class="tag warn">${esc(t('keys.quality.privatePermissions'))}</span>`);
+  if (quality.privateNotFile) tags.push(`<span class="tag warn">${esc(t('keys.quality.privateNotFile'))}</span>`);
+  if (quality.privateUnreadable) tags.push(`<span class="tag warn">${esc(t('keys.quality.privateUnreadable'))}</span>`);
+  if (quality.unused) tags.push(`<span class="tag">${esc(t('keys.quality.unused'))}</span>`);
+  if (quality.inAgent) tags.push(`<span class="tag blue">${esc(t('keys.quality.inAgent'))}</span>`);
+  return tags.join('');
+}
+
+function keyQualityMeta(key) {
+  const parts = [];
+  if (Number.isFinite(Number(key.bits)) && Number(key.bits) > 0) parts.push(t('keys.quality.bits', { n: fmt(key.bits) }));
+  if (key.mtimeMs) parts.push(t('keys.quality.modified', { date: fmtDate(key.mtimeMs) }));
+  return parts.map((part) => `<span class="key-quality-meta">${esc(part)}</span>`).join('');
+}
+
+function keySearchText(key) {
+  return [
+    key.type,
+    key.comment,
+    key.publicKey,
+    key.fingerprint,
+    key.publicPath,
+    key.privatePath,
+    ...(Array.isArray(key.aliases) ? key.aliases : []),
+    ...(Array.isArray(key.installTargets) ? key.installTargets : []),
+    ...keyQualityFlags(key).map((flag) => t(`keys.quality.${flag}`)),
+  ].filter(Boolean).join(' ').toLowerCase();
 }
 
 function keyCommandPath(value, home) {
@@ -718,10 +809,70 @@ function keyCommandPath(value, home) {
   return shellQuoteArg(file);
 }
 
-function keyInstallCommand(key, target, home) {
+function keySshConfigArgs(home, configFile, customConfig) {
+  if (!customConfig || !configFile) return [];
+  return ['-F', keyCommandPath(configFile, home)];
+}
+
+function keyInstallCommand(key, target, home, configFile, customConfig) {
   const destination = String(target || '').trim();
   if (!key || !destination) return '';
-  return `ssh-copy-id -i ${keyCommandPath(key.publicPath, home)} ${shellQuoteArg(destination)}`;
+  const args = ['ssh-copy-id', '-i', keyCommandPath(key.publicPath, home)];
+  args.push(...keySshConfigArgs(home, configFile, customConfig));
+  args.push(shellQuoteArg(destination));
+  return args.join(' ');
+}
+
+function keyManualInstallCommand(key, target, home, configFile, customConfig) {
+  const destination = String(target || '').trim();
+  if (!key || !destination) return '';
+  const args = ['ssh', ...keySshConfigArgs(home, configFile, customConfig), shellQuoteArg(destination)];
+  const remote = 'mkdir -p ~/.ssh && chmod 700 ~/.ssh && touch ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys && cat >> ~/.ssh/authorized_keys';
+  return `${args.join(' ')} ${shellQuoteArg(remote)} < ${keyCommandPath(key.publicPath, home)}`;
+}
+
+function keyGenerateCommand({ type, bits, comment, filePath }, home) {
+  const args = ['ssh-keygen', '-t', type];
+  if (type !== 'ed25519' && bits) args.push('-b', String(bits));
+  if (comment) args.push('-C', shellQuoteArg(comment));
+  args.push('-f', keyCommandPath(filePath, home));
+  return args.join(' ');
+}
+
+function keyCreatePublicCommand(entry, home) {
+  return `ssh-keygen -y -f ${keyCommandPath(entry.privatePath, home)} > ${keyCommandPath(entry.publicPath, home)}`;
+}
+
+function keyHostLabel(host) {
+  const alias = String(host?.alias || '');
+  const hostName = String(host?.hostName || '');
+  const user = String(host?.user || '');
+  const port = String(host?.port || '');
+  const target = hostName || alias;
+  if (!user && !hostName) return alias;
+  return `${alias} — ${user ? `${user}@` : ''}${target}${port ? `:${port}` : ''}`;
+}
+
+function keyAgentStatusText(agent) {
+  const status = agent && agent.status ? agent.status : 'unreachable';
+  const count = Array.isArray(agent?.keys) ? agent.keys.length : Number(agent?.keys || 0);
+  const texts = {
+    running: t('health.agent.running', { n: fmt(count) }),
+    empty: t('health.agent.empty'),
+    'not-running': t('health.agent.notRunning'),
+    unavailable: t('health.agent.unavailable'),
+    'socket-missing': t('health.agent.socketMissing'),
+    'socket-invalid': t('health.agent.socketInvalid'),
+    unreachable: t('health.agent.unreachable'),
+  };
+  return texts[status] || t('health.agent.unreachable');
+}
+
+function keyAgentStatusClass(agent) {
+  const status = agent && agent.status ? agent.status : 'unreachable';
+  if (status === 'socket-missing' || status === 'socket-invalid' || status === 'unreachable') return 'warn';
+  if (status === 'empty' || status === 'running') return 'info';
+  return '';
 }
 
 function updateKeysBadge(count) {
@@ -739,16 +890,318 @@ async function refreshKeysBadge() {
   }
 }
 
-function renderKeysModal(data) {
+function keyActionErrorMessage(code) {
+  const messages = {
+    'no-terminal': t('keys.action.noTerminal'),
+    'ssh-copy-id-missing': t('keys.install.toolMissing'),
+    'ssh-keygen-missing': t('keys.action.sshKeygenMissing'),
+    'shell-missing': t('keys.action.sshKeygenMissing'),
+    'ssh-add-missing': t('keys.action.sshAddMissing'),
+    'public-key-exists': t('keys.action.publicExists'),
+    'public-key-missing': t('keys.action.publicMissing'),
+    'private-key-missing': t('keys.action.privateMissing'),
+    'config-missing': t('keys.action.configMissing'),
+    'key-exists': t('keys.action.keyExists'),
+    'key-directory-missing': t('keys.action.keyDirectoryMissing'),
+    'bad-key-type': t('keys.action.badGenerate'),
+    'bad-key-bits': t('keys.action.badGenerate'),
+    'bad-generate-request': t('keys.action.badGenerate'),
+    'bad-install-request': t('keys.action.invalidTarget'),
+    'bad-agent-request': t('keys.action.badGenerate'),
+    'invalid-request': t('keys.action.failed'),
+  };
+  return messages[code] || t('keys.action.failed');
+}
+
+async function keyActionWithFallback(request, fallbackCommand, successMessage, fallbackMessages = {}) {
+  if (!window.desktop || typeof window.desktop.keyAction !== 'function') {
+    if (fallbackCommand) copyText(fallbackCommand, fallbackMessages['no-terminal'] || t('keys.action.fallbackCopied'));
+    return { ok: false, error: 'no-desktop' };
+  }
+  let result;
+  try {
+    result = await window.desktop.keyAction(request);
+  } catch {
+    result = { ok: false, error: 'key-action-failed' };
+  }
+  if (result && result.ok) {
+    toast(successMessage, { kind: 'success', timeout: 5000 });
+    return result;
+  }
+  const code = result && result.error ? result.error : 'key-action-failed';
+  const copyable = new Set(['no-terminal', 'ssh-copy-id-missing', 'ssh-keygen-missing', 'shell-missing', 'ssh-add-missing']);
+  if (fallbackCommand && copyable.has(code)) {
+    copyText(fallbackCommand, fallbackMessages[code] || t('keys.action.fallbackCopied'));
+    return result;
+  }
+  toast(keyActionErrorMessage(code), { kind: 'error' });
+  return result;
+}
+
+function suggestKeyPath(sshDir, type, keys, missingPublic) {
+  const names = { ed25519: 'id_ed25519', rsa: 'id_rsa', ecdsa: 'id_ecdsa' };
+  const used = new Set();
+  for (const key of [...keys, ...missingPublic]) {
+    if (key.publicPath) used.add(key.publicPath);
+    if (key.privatePath) used.add(key.privatePath);
+  }
+  const root = String(sshDir || '').replace(/\/$/, '');
+  const base = names[type] || names.ed25519;
+  let candidate = `${root}/${base}`;
+  let index = 2;
+  while (used.has(candidate) || used.has(`${candidate}.pub`)) {
+    candidate = `${root}/${base}_${index}`;
+    index += 1;
+  }
+  return candidate;
+}
+
+function expandHomeInput(value, home) {
+  const text = String(value || '').trim();
+  const root = String(home || '').replace(/\/$/, '');
+  if (!root) return text;
+  if (text === '~') return root;
+  if (text.startsWith('~/')) return `${root}/${text.slice(2)}`;
+  return text;
+}
+
+async function assignKeyToHost(key, host) {
+  if (!key || !host) return;
+  await ensureConfigLoaded(true);
+  if (!S.config) {
+    if (S.configError) handleApiError(S.configError);
+    else toast(t('keys.hostGone'), { kind: 'error' });
+    return;
+  }
+  const block = S.config.blocks.find((item) => item.id === host.blockId)
+    || S.config.blocks.find((item) => (item.aliases || []).includes(host.alias));
+  if (!block) {
+    toast(t('keys.hostGone'), { kind: 'error' });
+    return;
+  }
+  closeModal();
+  if (S.view !== 'config') switchView('config');
+  openConfigEditor({ ...block, identityFile: key.privatePath });
+  toast(t('keys.assignHint'), { kind: 'info', timeout: 4000 });
+}
+
+function openNewKeyModal(data) {
   const keys = Array.isArray(data.keys) ? data.keys : [];
+  const missingPublic = Array.isArray(data.missingPublic) ? data.missingPublic : [];
+  const sshDir = data.sshDir || '';
   const home = data.shellHome || data.home || '';
-  const targets = Array.isArray(data.targets) ? data.targets : [];
+  if (!sshDir) {
+    toast(t('keys.openFolderFailed'), { kind: 'error' });
+    return;
+  }
+  const initialType = 'ed25519';
+  let suggestedPath = suggestKeyPath(sshDir, initialType, keys, missingPublic);
+  const initialComment = data.suggestedComment || '';
+  const initialBits = KEYGEN_SPECS[initialType].defaultBits;
+  const defaultPreview = keyGenerateCommand({
+    type: initialType,
+    bits: initialBits,
+    comment: initialComment,
+    filePath: suggestedPath,
+  }, home);
+
+  const typeOptions = Object.entries(KEYGEN_SPECS)
+    .map(([value, spec]) => `<option value="${esc(value)}">${esc(spec.label)}</option>`)
+    .join('');
+  const bitsOptions = KEYGEN_SPECS[initialType].bits
+    .map((value) => `<option value="${esc(value)}">${esc(value)}</option>`)
+    .join('');
+
+  const html = `<div class="modal">
+    <div class="modal-head">
+      <div class="modal-ico blue"><svg class="icon"><use href="#i-plus"/></svg></div>
+      <div><h3>${esc(t('keys.generate.title'))}</h3><div class="modal-sub">${esc(t('keys.generate.subtitle'))}</div></div>
+      <button type="button" class="iconbtn modal-close" data-close="1" title="${esc(t('modal.backups.close'))}" aria-label="${esc(t('modal.backups.close'))}"><svg class="icon"><use href="#i-x"/></svg></button>
+    </div>
+    <form id="keygenForm" autocomplete="off">
+      <div class="form-grid">
+        <div class="field">
+          <label>${esc(t('keys.generate.type'))}</label>
+          <select id="keygenType" name="type">${typeOptions}</select>
+        </div>
+        <div class="field">
+          <label>${esc(t('keys.generate.bits'))}</label>
+          <select id="keygenBits" name="bits">${bitsOptions}</select>
+        </div>
+        <div class="field full">
+          <label>${esc(t('keys.generate.comment'))}<span>${esc(t('keys.generate.commentHint'))}</span></label>
+          <input id="keygenComment" name="comment" class="mono" maxlength="255" value="${esc(initialComment)}">
+        </div>
+        <div class="field full">
+          <label>${esc(t('keys.generate.path'))}<span>${esc(t('keys.generate.pathHint'))}</span></label>
+          <input id="keygenPath" name="path" class="mono" value="${esc(suggestedPath)}" autocomplete="off" spellcheck="false">
+        </div>
+      </div>
+      <div class="preview-label"><span>${esc(t('keys.generate.preview'))}</span><span>${esc(t('keys.generate.previewNote'))}</span></div>
+      <pre class="cfg-preview" id="keygenPreview">${esc(defaultPreview)}</pre>
+      <div class="form-note"><svg class="icon"><use href="#i-shield"/></svg><span>${esc(t('keys.generate.note'))}</span></div>
+      <div class="form-error" id="keygenError" hidden></div>
+      <div class="modal-foot">
+        <button type="button" class="btn ghost" data-keys-back>${esc(t('keys.generate.back'))}</button>
+        <button type="submit" class="btn primary" id="keygenOpenBtn">${esc(t('keys.generate.open'))}</button>
+      </div>
+    </form>
+  </div>`;
+
+  openModal(html, (modal) => {
+    const form = modal.querySelector('#keygenForm');
+    const typeInput = modal.querySelector('#keygenType');
+    const bitsInput = modal.querySelector('#keygenBits');
+    const commentInput = modal.querySelector('#keygenComment');
+    const pathInput = modal.querySelector('#keygenPath');
+    const preview = modal.querySelector('#keygenPreview');
+    const errorBox = modal.querySelector('#keygenError');
+    const openBtn = modal.querySelector('#keygenOpenBtn');
+    let lastSuggested = suggestedPath;
+
+    const currentPath = () => expandHomeInput(pathInput.value, home);
+    const updatePreview = () => {
+      const type = typeInput.value;
+      const bits = type === 'ed25519' ? null : bitsInput.value;
+      preview.textContent = keyGenerateCommand({
+        type,
+        bits,
+        comment: commentInput.value.trim(),
+        filePath: currentPath(),
+      }, home);
+    };
+    const setBits = (type, useSuggestion) => {
+      const spec = KEYGEN_SPECS[type] || KEYGEN_SPECS.ed25519;
+      bitsInput.innerHTML = spec.bits.map((value) => `<option value="${esc(value)}">${esc(value)}</option>`).join('');
+      bitsInput.value = spec.defaultBits;
+      if (useSuggestion) {
+        suggestedPath = suggestKeyPath(sshDir, type, keys, missingPublic);
+        pathInput.value = suggestedPath;
+        lastSuggested = suggestedPath;
+      }
+    };
+    const showError = (message) => {
+      errorBox.textContent = message;
+      errorBox.hidden = false;
+      errorBox.scrollIntoView({ block: 'nearest' });
+    };
+
+    setBits(initialType, false);
+    updatePreview();
+    typeInput.addEventListener('change', () => {
+      if (pathInput.value === lastSuggested || !pathInput.value.trim()) setBits(typeInput.value, true);
+      else setBits(typeInput.value, false);
+      updatePreview();
+    });
+    bitsInput.addEventListener('change', updatePreview);
+    commentInput.addEventListener('input', () => {
+      errorBox.hidden = true;
+      updatePreview();
+    });
+    pathInput.addEventListener('input', () => {
+      lastSuggested = null;
+      errorBox.hidden = true;
+      updatePreview();
+    });
+    modal.addEventListener('click', (event) => {
+      if (event.target.closest('[data-keys-back]')) openKeys();
+    });
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      errorBox.hidden = true;
+      const type = typeInput.value;
+      const bits = type === 'ed25519' ? null : Number(bitsInput.value);
+      const comment = commentInput.value.trim();
+      const filePath = currentPath();
+      if (!filePath || !filePath.startsWith('/')) {
+        showError(t('keys.action.invalidPath'));
+        pathInput.focus();
+        return;
+      }
+      if (comment.length > 255) {
+        showError(t('keys.action.invalidComment'));
+        commentInput.focus();
+        return;
+      }
+      const fallback = keyGenerateCommand({ type, bits, comment, filePath }, home);
+      if (!window.desktop || typeof window.desktop.keyAction !== 'function') {
+        copyText(fallback, t('keys.action.fallbackCopied'));
+        return;
+      }
+      openBtn.disabled = true;
+      openBtn.textContent = t('keys.generate.opening');
+      let result;
+      try {
+        result = await window.desktop.keyAction({
+          action: 'generate-key',
+          type,
+          bits,
+          comment,
+          filePath,
+        });
+      } catch {
+        result = { ok: false, error: 'key-action-failed' };
+      }
+      openBtn.disabled = false;
+      openBtn.textContent = t('keys.generate.open');
+      if (result && result.ok) {
+        closeModal();
+        toast(t('keys.generate.started'), { kind: 'success', timeout: 6000 });
+        return;
+      }
+      const code = result && result.error ? result.error : 'key-action-failed';
+      if (code === 'no-terminal') {
+        copyText(fallback, t('keys.action.fallbackCopied'));
+        return;
+      }
+      showError(keyActionErrorMessage(code));
+    });
+  });
+}
+
+function renderKeysModal(data, options = {}) {
+  const keys = Array.isArray(data.keys) ? data.keys : [];
+  const missingPublic = Array.isArray(data.missingPublic) ? data.missingPublic : [];
+  const hosts = Array.isArray(data.hosts) ? data.hosts : [];
+  const hostsByAlias = new Map(hosts.map((host) => [host.alias, host]));
+  const agent = data.agent || { status: 'not-running', keys: [] };
+  const agentKeys = Array.isArray(agent.keys) ? agent.keys : [];
+  const agentReady = agent.status === 'running' || agent.status === 'empty';
+  const home = data.shellHome || data.home || '';
+  const configFile = data.configFile || '';
+  const customConfig = Boolean(data.customConfig);
   const summary = data.summary || {};
+  const focusAlias = String(options.focusAlias || '');
+  const focusKeyIndex = focusAlias
+    ? keys.findIndex((key) => (Array.isArray(key.aliases) ? key.aliases : []).includes(focusAlias))
+    : -1;
+  const focusMissingIndex = focusAlias && focusKeyIndex < 0
+    ? missingPublic.findIndex((entry) => (Array.isArray(entry.aliases) ? entry.aliases : []).includes(focusAlias))
+    : -1;
+  const searchTexts = keys.map(keySearchText);
+  const missingSearchTexts = missingPublic.map((entry) => [
+    ...(Array.isArray(entry.aliases) ? entry.aliases : []),
+    entry.privatePath,
+    entry.publicPath,
+    t('keys.missing.item'),
+  ].filter(Boolean).join(' ').toLowerCase());
+  const agentSearchTexts = agentKeys.map((item) => [
+    item.type,
+    item.comment,
+    item.fingerprint,
+    item.publicKey,
+    ...(Array.isArray(item.matchedPublicPaths) ? item.matchedPublicPaths : []),
+    t('keys.agent.agentOnly'),
+  ].filter(Boolean).join(' ').toLowerCase());
+
+  const hostOptions = hosts.map((host) => `<option value="${esc(host.alias)}">${esc(keyHostLabel(host))}</option>`).join('');
   const cards = keys.map((key, index) => {
     const aliases = Array.isArray(key.aliases) ? key.aliases : [];
     const installTargets = Array.isArray(key.installTargets) ? key.installTargets : [];
-    const defaultTarget = installTargets[0] || '';
-    const command = keyInstallCommand(key, defaultTarget, home);
+    const defaultTarget = installTargets.find((alias) => hostsByAlias.has(alias)) || '';
+    const fallbackTarget = defaultTarget || '';
+    const command = keyInstallCommand(key, fallbackTarget, home, configFile, customConfig);
+    const fallback = keyManualInstallCommand(key, fallbackTarget, home, configFile, customConfig);
     const privateWarn = key.privateSeverity === 'warn';
     const fileName = String(key.publicPath || '').split('/').pop() || '';
     const fileNameLabel = fileName.replace(/\.pub$/, '') || t('keys.unnamed');
@@ -756,7 +1209,23 @@ function renderKeysModal(data) {
     const fixButton = key.privateFix
       ? `<button type="button" class="iconbtn" data-copy-fix="${esc(key.privateFix)}" title="${esc(t('health.copyFix'))}" aria-label="${esc(t('health.copyFix'))}"><svg class="icon"><use href="#i-copy"/></svg></button>`
       : '';
-    return `<article class="key-card">
+    const hostChooser = hosts.length
+      ? `<div class="selectwrap key-host-select">
+          <select data-key-host="${index}" aria-label="${esc(t('keys.install.title'))}">
+            <option value="">${esc(t('keys.install.chooseHost'))}</option>
+            ${hosts.map((host) => `<option value="${esc(host.alias)}"${host.alias === defaultTarget ? ' selected' : ''}>${esc(keyHostLabel(host))}</option>`).join('')}
+            <option value="__custom__">${esc(t('keys.install.custom'))}</option>
+          </select>
+          <svg class="icon chev"><use href="#i-chevron"/></svg>
+        </div>`
+      : '';
+    const customInput = `<input type="text" class="key-target mono" data-key-custom-target="${index}" value="" placeholder="${esc(t('keys.install.placeholder'))}" autocomplete="off" spellcheck="false" aria-label="${esc(t('keys.install.placeholder'))}"${hosts.length ? ' hidden' : ''}>`;
+    const agentAdd = key.privateExists && !key.quality?.privateNotFile && !key.quality?.privateUnreadable && !key.quality?.inAgent
+      ? `<button type="button" class="btn ghost" data-add-agent="${index}"${agentReady ? '' : ` disabled title="${esc(keyAgentStatusText(agent))}"`}><svg class="icon"><use href="#i-key"/></svg>${esc(t('keys.agent.add'))}</button>`
+      : '';
+    const quality = keyQualityTags(key);
+    const qualityMeta = keyQualityMeta(key);
+    return `<article class="key-card${index === focusKeyIndex ? ' is-focus' : ''}" data-key-card="${index}">
       <div class="key-head">
         <span class="tag blue key-type">${esc(keyTypeLabel(key.type))}</span>
         <div class="key-title-wrap">
@@ -769,7 +1238,7 @@ function renderKeysModal(data) {
         <div class="key-public-label">${esc(t('keys.publicLabel'))}</div>
         <pre class="key-public">${esc(key.publicKey || '')}</pre>
       </div>
-      <div class="key-meta">
+      <div class="key-meta advanced-only">
         <div class="key-fp-row">
           <span class="key-meta-label">${esc(t('keys.fingerprint'))}</span>
           <code>${esc(key.fingerprint || '')}</code>
@@ -793,33 +1262,145 @@ function renderKeysModal(data) {
             : `<span class="key-unused">${esc(t('keys.unused'))}</span>`}</div>
         </div>
       </div>
+      <div class="key-quality advanced-only">
+        ${qualityMeta ? `<div class="key-quality-meta-row">${qualityMeta}</div>` : ''}
+        ${quality ? `<div class="key-quality-tags">${quality}</div>` : ''}
+      </div>
       <div class="key-install">
         <div class="key-install-head">
           <span class="key-meta-label">${esc(t('keys.install.title'))}</span>
           <span class="key-install-hint">${esc(t('keys.install.hint'))}</span>
         </div>
         <div class="key-install-row">
-          <input type="text" class="key-target mono" list="keyHostTargets" data-key-target="${index}" value="${esc(defaultTarget)}" placeholder="${esc(t('keys.install.placeholder'))}" autocomplete="off" spellcheck="false" aria-label="${esc(t('keys.install.title'))}">
+          ${hostChooser}
+          ${customInput}
           <button type="button" class="btn ghost" data-copy-install="${index}"${command ? '' : ' disabled'}><svg class="icon"><use href="#i-copy"/></svg>${esc(t('keys.install.copy'))}</button>
+        </div>
+        <div class="key-install-info advanced-only" data-key-host-info="${index}" hidden></div>
+        <div class="key-install-actions advanced-only">
+          <button type="button" class="btn ghost" data-install-key="${index}"${command ? '' : ' disabled'}><svg class="icon"><use href="#i-terminal"/></svg>${esc(t('keys.install.direct'))}</button>
+          <button type="button" class="btn ghost" data-copy-fallback="${index}"${fallback ? '' : ' disabled'}><svg class="icon"><use href="#i-copy"/></svg>${esc(t('keys.install.fallback'))}</button>
+          <button type="button" class="btn ghost" data-assign-host="${index}"${defaultTarget ? '' : ' disabled'}><svg class="icon"><use href="#i-edit"/></svg>${esc(t('keys.install.assign'))}</button>
+          ${agentAdd}
         </div>
         <code class="key-command" data-key-command="${index}"${command ? '' : ' hidden'}>${esc(command)}</code>
       </div>
     </article>`;
   }).join('');
 
+  const missingCards = missingPublic.map((entry, index) => {
+    const aliases = Array.isArray(entry.aliases) ? entry.aliases : [];
+    const command = keyCreatePublicCommand(entry, home);
+    const fileName = String(entry.privatePath || '').split('/').pop() || '';
+    const fixButton = entry.privateFix
+      ? `<button type="button" class="iconbtn" data-copy-fix="${esc(entry.privateFix)}" title="${esc(t('health.copyFix'))}" aria-label="${esc(t('health.copyFix'))}"><svg class="icon"><use href="#i-copy"/></svg></button>`
+      : '';
+    return `<article class="key-missing${index === focusMissingIndex ? ' is-focus' : ''} advanced-only" data-missing-card="${index}">
+      <div class="key-missing-head">
+        <svg class="icon"><use href="#i-alert"/></svg>
+        <div class="key-missing-title">
+          <strong>${esc(t('keys.missing.item'))}</strong>
+          <span class="key-file">${esc(fileName)}</span>
+        </div>
+        <span class="key-status ${entry.privateSeverity === 'warn' ? 'warn' : ''}">${esc(keyPrivateText(entry))}${fixButton}</span>
+      </div>
+      <div class="key-aliases">${aliases.length
+        ? aliases.map((alias) => `<span class="tag alias">${esc(alias)}</span>`).join('')
+        : `<span class="key-unused">${esc(t('keys.unused'))}</span>`}</div>
+      <code class="key-command">${esc(command)}</code>
+      <div class="key-install-actions">
+        <button type="button" class="btn ghost" data-create-public="${index}">${esc(t('keys.missing.create'))}</button>
+        <button type="button" class="btn ghost" data-copy-create-public="${index}">${esc(t('keys.missing.copy'))}</button>
+      </div>
+    </article>`;
+  }).join('');
+
+  const agentKeyCards = agentKeys.map((item, index) => {
+    const matched = Array.isArray(item.matchedPublicPaths) ? item.matchedPublicPaths : [];
+    const files = matched.map((file) => String(file || '').split('/').pop()).filter(Boolean);
+    const label = String(item.comment || '').trim() || files[0] || t('keys.unnamed');
+    return `<div class="agent-key" data-agent-key="${index}">
+      <div class="agent-key-main">
+        <span class="tag blue key-type">${esc(keyTypeLabel(item.type))}</span>
+        <strong class="agent-key-title">${esc(label)}</strong>
+        <code>${esc(item.fingerprint || '')}</code>
+        ${files.length ? `<span class="key-file">${esc(files.join(', '))}</span>` : `<span class="key-unused">${esc(t('keys.agent.agentOnly'))}</span>`}
+      </div>
+      <button type="button" class="iconbtn" data-copy-agent="${index}" title="${esc(t('keys.copy'))}" aria-label="${esc(t('keys.copy'))}"><svg class="icon"><use href="#i-copy"/></svg></button>
+    </div>`;
+  }).join('');
+
+  const filterCounts = {
+    all: keys.length,
+    used: keys.filter((key) => (key.aliases || []).length > 0).length,
+    unused: keys.filter((key) => !(key.aliases || []).length).length,
+    agent: agentKeys.length,
+    issues: keys.filter(keyHasIssue).length + missingPublic.length,
+  };
+  const filters = [
+    ['all', t('keys.filter.all'), filterCounts.all],
+    ['used', t('keys.filter.used'), filterCounts.used],
+    ['unused', t('keys.filter.unused'), filterCounts.unused],
+    ['agent', t('keys.filter.agent'), filterCounts.agent],
+    ['issues', t('keys.filter.issues'), filterCounts.issues],
+  ].map(([value, label, count]) => `<button type="button" class="filter${value === 'all' ? ' active' : ''}" data-keys-filter="${value}">${esc(label)}<span class="count">${fmt(count)}</span></button>`).join('');
+
   const summaryText = keys.length
     ? t('keys.summary', { n: fmt(keys.length), used: fmt(summary.used || 0) })
     : '';
-  const targetOptions = targets.map((target) => `<option value="${esc(target)}"></option>`).join('');
-  const body = keys.length
-    ? `<div class="keys-summary">${esc(summaryText)}</div>
-      <datalist id="keyHostTargets">${targetOptions}</datalist>
-      <div class="key-list">${cards}</div>`
-    : `<div class="keys-empty">
+  const hasAdvancedContent = missingPublic.length > 0 || agentKeys.length > 0;
+  const showEmpty = keys.length === 0 && (S.mode !== 'advanced' || !hasAdvancedContent);
+  const emptyHtml = showEmpty
+    ? `<div class="keys-empty">
         <div class="keys-empty-ico"><svg class="icon"><use href="#i-key"/></svg></div>
         <h4>${esc(t('keys.emptyTitle'))}</h4>
         <p>${esc(t('keys.emptyBody'))}</p>
-      </div>`;
+      </div>`
+    : '';
+  const mainKeysHtml = keys.length
+    ? `<div class="keys-toolbar advanced-only">
+        <div class="keys-toolbar-top">
+          <div class="searchbox keys-searchbox">
+            <svg class="icon"><use href="#i-search"/></svg>
+            <input type="search" data-keys-search placeholder="${esc(t('keys.searchPlaceholder'))}" aria-label="${esc(t('keys.searchPlaceholder'))}" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="selectwrap key-type-select">
+            <select data-keys-type aria-label="${esc(t('keys.filters.type'))}">
+              <option value="all">${esc(t('keys.types.all'))}</option>
+              <option value="ed25519">${esc(t('keys.types.ed25519'))}</option>
+              <option value="rsa">${esc(t('keys.types.rsa'))}</option>
+              <option value="ecdsa">${esc(t('keys.types.ecdsa'))}</option>
+              <option value="other">${esc(t('keys.types.other'))}</option>
+            </select>
+            <svg class="icon chev"><use href="#i-chevron"/></svg>
+          </div>
+        </div>
+        <div class="filters keys-filters" role="group" aria-label="${esc(t('keys.filters.label'))}">${filters}</div>
+      </div>
+      <div class="key-list">${cards}</div>
+      <div class="keys-no-matches" data-keys-no-matches hidden>${esc(t('keys.noMatches'))}</div>`
+    : emptyHtml;
+  const missingHtml = missingPublic.length
+    ? `<section class="keys-section advanced-only" data-missing-section>
+        <div class="keys-section-head">
+          <h4 class="keys-section-title">${esc(t('keys.missing.title'))}</h4>
+          <span class="keys-section-count">${fmt(missingPublic.length)}</span>
+        </div>
+        <div class="keys-missing-list">${missingCards}</div>
+      </section>`
+    : '';
+  const agentHtml = `<section class="keys-section advanced-only" data-agent-section>
+    <div class="keys-section-head">
+      <h4 class="keys-section-title">${esc(t('health.agentTitle'))}</h4>
+      <span class="keys-agent-status ${keyAgentStatusClass(agent)}">${esc(keyAgentStatusText(agent))}</span>
+    </div>
+    ${agentKeyCards ? `<div class="agent-key-list">${agentKeyCards}</div>` : ''}
+  </section>`;
+
+  const body = `${summaryText ? `<div class="keys-summary">${esc(summaryText)}</div>` : ''}
+    ${missingHtml}
+    ${mainKeysHtml}
+    ${agentHtml}`;
 
   const html = `<div class="modal">
     <div class="modal-head">
@@ -832,63 +1413,277 @@ function renderKeysModal(data) {
       ${body}
     </div>
     <div class="modal-foot">
+      <button type="button" class="btn ghost" data-keys-refresh><svg class="icon"><use href="#i-refresh"/></svg>${esc(t('keys.refresh'))}</button>
+      <button type="button" class="btn ghost advanced-only" data-keys-open-folder><svg class="icon"><use href="#i-folder"/></svg>${esc(t('keys.openFolder'))}</button>
+      <button type="button" class="btn ghost advanced-only" data-keys-new><svg class="icon"><use href="#i-plus"/></svg>${esc(t('keys.new'))}</button>
       <button type="button" class="btn ghost" data-close="1" data-autofocus>${esc(t('modal.backups.close'))}</button>
     </div>
   </div>`;
 
   openModal(html, (modal) => {
-    modal.addEventListener('click', (event) => {
-      const keyButton = event.target.closest('[data-copy-key]');
-      if (keyButton) {
-        const key = keys[Number(keyButton.dataset.copyKey)];
-        if (key) copyText(key.publicKey, t('keys.publicCopied'));
-        return;
-      }
-      const fpButton = event.target.closest('[data-copy-fp]');
-      if (fpButton) {
-        const key = keys[Number(fpButton.dataset.copyFp)];
-        if (key) copyText(key.fingerprint, t('toast.copied'));
-        return;
-      }
-      const fixButton = event.target.closest('[data-copy-fix]');
-      if (fixButton) {
-        copyText(fixButton.dataset.copyFix, t('toast.copied'));
-        return;
-      }
-      const installButton = event.target.closest('[data-copy-install]');
-      if (installButton) {
-        const index = Number(installButton.dataset.copyInstall);
-        const key = keys[index];
-        const input = modal.querySelector(`[data-key-target="${index}"]`);
-        const command = keyInstallCommand(key, input?.value, home);
-        if (command) copyText(command, t('keys.installCopied'));
-      }
-    });
-
-    modal.addEventListener('input', (event) => {
-      const input = event.target.closest('[data-key-target]');
-      if (!input) return;
-      const index = Number(input.dataset.keyTarget);
+    const customTarget = (index) => {
+      const select = modal.querySelector(`[data-key-host="${index}"]`);
+      const input = modal.querySelector(`[data-key-custom-target="${index}"]`);
+      if (!select) return input ? input.value.trim() : '';
+      if (select.value === '__custom__') return input ? input.value.trim() : '';
+      return select.value;
+    };
+    const refreshKeyCard = (index) => {
       const key = keys[index];
-      const command = keyInstallCommand(key, input.value, home);
+      if (!key) return;
+      const select = modal.querySelector(`[data-key-host="${index}"]`);
+      const input = modal.querySelector(`[data-key-custom-target="${index}"]`);
+      if (input) input.hidden = select ? select.value !== '__custom__' : false;
+      const target = customTarget(index);
+      const command = keyInstallCommand(key, target, home, configFile, customConfig);
+      const fallback = keyManualInstallCommand(key, target, home, configFile, customConfig);
       const code = modal.querySelector(`[data-key-command="${index}"]`);
-      const button = modal.querySelector(`[data-copy-install="${index}"]`);
+      const copyInstall = modal.querySelector(`[data-copy-install="${index}"]`);
+      const directInstall = modal.querySelector(`[data-install-key="${index}"]`);
+      const copyFallback = modal.querySelector(`[data-copy-fallback="${index}"]`);
+      const assign = modal.querySelector(`[data-assign-host="${index}"]`);
+      const info = modal.querySelector(`[data-key-host-info="${index}"]`);
       if (code) {
         code.hidden = !command;
         code.textContent = command;
       }
-      if (button) button.disabled = !command;
+      if (copyInstall) copyInstall.disabled = !command;
+      if (directInstall) directInstall.disabled = !command;
+      if (copyFallback) copyFallback.disabled = !fallback;
+      if (assign) assign.disabled = !hostsByAlias.has(target);
+      if (!info) return;
+      const host = hostsByAlias.get(target);
+      if (!host) {
+        info.hidden = true;
+        info.innerHTML = '';
+        return;
+      }
+      const hostName = host.hostName || host.alias;
+      const destination = `${host.user ? `${host.user}@` : ''}${hostName}${host.port ? `:${host.port}` : ''}`;
+      const chips = [`<span class="tag value mono">${esc(destination)}</span>`];
+      if (host.identityFile) {
+        chips.push(`<span class="tag value mono" title="${esc(host.identityFile)}"><svg class="icon"><use href="#i-key"/></svg>${esc(host.identityFile)}</span>`);
+      }
+      info.innerHTML = `<span class="key-meta-label">${esc(t('keys.hostInfo'))}</span><span class="key-host-chips">${chips.join('')}</span>`;
+      info.hidden = false;
+    };
+    const allKeyCards = () => [...modal.querySelectorAll('[data-key-card]')];
+    const noMatches = modal.querySelector('[data-keys-no-matches]');
+    const searchInput = modal.querySelector('[data-keys-search]');
+    const typeSelect = modal.querySelector('[data-keys-type]');
+    let activeFilter = 'all';
+
+    const applyKeyFilters = () => {
+      if (!keys.length) return;
+      const query = String(searchInput?.value || '').trim().toLowerCase();
+      const type = typeSelect?.value || 'all';
+      let visible = 0;
+      let missingVisible = 0;
+      let agentVisible = 0;
+      for (const card of allKeyCards()) {
+        const index = Number(card.dataset.keyCard);
+        const key = keys[index];
+        if (!key) continue;
+        let show = true;
+        if (activeFilter === 'used' && !(key.aliases || []).length) show = false;
+        if (activeFilter === 'unused' && (key.aliases || []).length) show = false;
+        if (activeFilter === 'agent' && !key.quality?.inAgent) show = false;
+        if (activeFilter === 'issues' && !keyHasIssue(key)) show = false;
+        if (type !== 'all' && keyTypeCategory(key.type) !== type) show = false;
+        if (query && !searchTexts[index].includes(query)) show = false;
+        card.hidden = !show;
+        if (show) visible += 1;
+      }
+      for (const card of modal.querySelectorAll('[data-missing-card]')) {
+        const index = Number(card.dataset.missingCard);
+        let show = activeFilter === 'all' || activeFilter === 'issues';
+        if (type !== 'all') show = false;
+        if (query && !missingSearchTexts[index]?.includes(query)) show = false;
+        card.hidden = !show;
+        if (show) missingVisible += 1;
+      }
+      for (const row of modal.querySelectorAll('[data-agent-key]')) {
+        const index = Number(row.dataset.agentKey);
+        let show = activeFilter === 'all' || activeFilter === 'agent';
+        if (type !== 'all' && keyTypeCategory(agentKeys[index]?.type) !== type) show = false;
+        if (query && !agentSearchTexts[index]?.includes(query)) show = false;
+        row.hidden = !show;
+        if (show) agentVisible += 1;
+      }
+      const searching = Boolean(query || activeFilter !== 'all' || type !== 'all');
+      const missingSection = modal.querySelector('[data-missing-section]');
+      if (missingSection) missingSection.hidden = searching && missingVisible === 0;
+      const agentSection = modal.querySelector('[data-agent-section]');
+      if (agentSection) agentSection.hidden = searching && agentVisible === 0;
+      if (noMatches) noMatches.hidden = visible !== 0 || missingVisible !== 0 || agentVisible !== 0;
+    };
+
+    for (let index = 0; index < keys.length; index += 1) refreshKeyCard(index);
+
+    modal.addEventListener('click', (event) => {
+      const copyKeyButton = event.target.closest('[data-copy-key]');
+      if (copyKeyButton) {
+        const key = keys[Number(copyKeyButton.dataset.copyKey)];
+        if (key) copyText(key.publicKey, t('keys.publicCopied'));
+        return;
+      }
+      const copyFpButton = event.target.closest('[data-copy-fp]');
+      if (copyFpButton) {
+        const key = keys[Number(copyFpButton.dataset.copyFp)];
+        if (key) copyText(key.fingerprint, t('toast.copied'));
+        return;
+      }
+      const copyFixButton = event.target.closest('[data-copy-fix]');
+      if (copyFixButton) {
+        copyText(copyFixButton.dataset.copyFix, t('toast.copied'));
+        return;
+      }
+      const copyAgentButton = event.target.closest('[data-copy-agent]');
+      if (copyAgentButton) {
+        const item = agentKeys[Number(copyAgentButton.dataset.copyAgent)];
+        if (item) copyText(item.publicKey, t('keys.publicCopied'));
+        return;
+      }
+      const copyInstallButton = event.target.closest('[data-copy-install]');
+      if (copyInstallButton) {
+        const index = Number(copyInstallButton.dataset.copyInstall);
+        const command = keyInstallCommand(keys[index], customTarget(index), home, configFile, customConfig);
+        if (command) copyText(command, t('keys.installCopied'));
+        return;
+      }
+      const copyFallbackButton = event.target.closest('[data-copy-fallback]');
+      if (copyFallbackButton) {
+        const index = Number(copyFallbackButton.dataset.copyFallback);
+        const command = keyManualInstallCommand(keys[index], customTarget(index), home, configFile, customConfig);
+        if (command) copyText(command, t('keys.install.fallbackCopied'));
+        return;
+      }
+      const createPublicButton = event.target.closest('[data-create-public]');
+      if (createPublicButton) {
+        const entry = missingPublic[Number(createPublicButton.dataset.createPublic)];
+        if (entry) {
+          const fallback = keyCreatePublicCommand(entry, home);
+          void keyActionWithFallback({
+            action: 'create-public-key',
+            privatePath: entry.privatePath,
+            publicPath: entry.publicPath,
+          }, fallback, t('keys.missing.createStarted'), {
+            'ssh-keygen-missing': t('keys.action.sshKeygenMissing'),
+            'shell-missing': t('keys.action.sshKeygenMissing'),
+          });
+        }
+        return;
+      }
+      const copyCreateButton = event.target.closest('[data-copy-create-public]');
+      if (copyCreateButton) {
+        const entry = missingPublic[Number(copyCreateButton.dataset.copyCreatePublic)];
+        if (entry) copyText(keyCreatePublicCommand(entry, home), t('keys.install.fallbackCopied'));
+        return;
+      }
+      const installButton = event.target.closest('[data-install-key]');
+      if (installButton) {
+        const index = Number(installButton.dataset.installKey);
+        const key = keys[index];
+        const target = customTarget(index);
+        if (key && target) {
+          const fallback = keyManualInstallCommand(key, target, home, configFile, customConfig);
+          void keyActionWithFallback({
+            action: 'install-key',
+            publicPath: key.publicPath,
+            target,
+            configFile,
+          }, fallback, t('keys.install.directStarted'), {
+            'ssh-copy-id-missing': t('keys.install.toolMissing'),
+          });
+        }
+        return;
+      }
+      const assignButton = event.target.closest('[data-assign-host]');
+      if (assignButton) {
+        const index = Number(assignButton.dataset.assignHost);
+        const key = keys[index];
+        const host = hostsByAlias.get(customTarget(index));
+        if (key && host) void assignKeyToHost(key, host);
+        return;
+      }
+      const agentButton = event.target.closest('[data-add-agent]');
+      if (agentButton) {
+        const index = Number(agentButton.dataset.addAgent);
+        const key = keys[index];
+        if (key) {
+          void keyActionWithFallback({
+            action: 'add-to-agent',
+            privatePath: key.privatePath,
+          }, `ssh-add ${keyCommandPath(key.privatePath, home)}`, t('keys.agent.addStarted'), {
+            'ssh-add-missing': t('keys.action.sshAddMissing'),
+          });
+        }
+        return;
+      }
+      const filterButton = event.target.closest('[data-keys-filter]');
+      if (filterButton) {
+        activeFilter = filterButton.dataset.keysFilter;
+        for (const button of modal.querySelectorAll('[data-keys-filter]')) button.classList.toggle('active', button === filterButton);
+        applyKeyFilters();
+        return;
+      }
+      const refreshButton = event.target.closest('[data-keys-refresh]');
+      if (refreshButton) {
+        void openKeys();
+        return;
+      }
+      const folderButton = event.target.closest('[data-keys-open-folder]');
+      if (folderButton) {
+        if (window.desktop && typeof window.desktop.openPath === 'function') {
+          window.desktop.openPath(data.sshDir).then((ok) => {
+            if (!ok) toast(t('keys.openFolderFailed'), { kind: 'error' });
+          }).catch(() => toast(t('keys.openFolderFailed'), { kind: 'error' }));
+        }
+        return;
+      }
+      const newButton = event.target.closest('[data-keys-new]');
+      if (newButton) {
+        openNewKeyModal(data);
+      }
     });
+
+    modal.addEventListener('input', (event) => {
+      const customInput = event.target.closest('[data-key-custom-target]');
+      if (customInput) {
+        refreshKeyCard(Number(customInput.dataset.keyCustomTarget));
+        return;
+      }
+      if (event.target.closest('[data-keys-search]')) applyKeyFilters();
+    });
+
+    modal.addEventListener('change', (event) => {
+      const hostSelect = event.target.closest('[data-key-host]');
+      if (hostSelect) {
+        const index = Number(hostSelect.dataset.keyHost);
+        refreshKeyCard(index);
+        if (hostSelect.value === '__custom__') {
+          const input = modal.querySelector(`[data-key-custom-target="${index}"]`);
+          if (input) input.focus();
+        }
+        return;
+      }
+      if (event.target.closest('[data-keys-type]')) applyKeyFilters();
+    });
+
+    if (focusAlias) {
+      const focus = modal.querySelector('.key-card.is-focus, .key-missing.is-focus');
+      if (focus) setTimeout(() => focus.scrollIntoView({ block: 'center' }), 0);
+    }
   }, { wide: true });
 }
 
-async function openKeys() {
+async function openKeys(options = {}) {
   if (!dom.keysBtn) return;
   dom.keysBtn.disabled = true;
   try {
     const data = await api('/api/keys');
     updateKeysBadge(data.keys?.length || 0);
-    renderKeysModal(data);
+    renderKeysModal(data, options);
   } catch (error) {
     handleApiError(error);
   } finally {
@@ -898,7 +1693,7 @@ async function openKeys() {
 
 /* --------------------------------------------------------------- guide */
 
-const GUIDE_SECTIONS = ['start', 'window', 'hosts', 'checks', 'connect', 'config', 'keys', 'health', 'backups', 'safety', 'troubleshooting'];
+const GUIDE_SECTIONS = ['start', 'window', 'modes', 'hosts', 'checks', 'connect', 'config', 'keys', 'health', 'backups', 'safety', 'troubleshooting'];
 
 function guideInlineHtml(text) {
   let html = esc(text);
@@ -992,6 +1787,7 @@ async function init() {
   applyLang();
   setupDesktop();
   applyTheme(S.theme, false);
+  applyMode();
   bindEvents();
   renderSkeleton();
   try {
@@ -1022,7 +1818,7 @@ function cacheDom() {
     'quitBtn', 'titlebar', 'titlebarView', 'viewTitle', 'viewSubtitle', 'viewEyebrow',
     'navHostsCount', 'navConfigCount', 'versionLabel', 'themeBtn', 'themeIcon',
     'winMin', 'winMax', 'winClose', 'winMaxIcon', 'updateBtn', 'updateBadge',
-    'keysBtn', 'keysBadge', 'healthBtn', 'healthBadge', 'guideBtn',
+    'keysBtn', 'keysBadge', 'healthBtn', 'healthBadge', 'guideBtn', 'modeSwitch',
   ];
   for (const id of ids) dom[id] = document.getElementById(id);
 }
@@ -1043,6 +1839,24 @@ function applyLang() {
   updateWindowLabels();
   updateDocumentTitle();
   if (S.data || S.config) renderAll();
+  applyMode();
+}
+
+function applyMode() {
+  const mode = S.mode === 'advanced' ? 'advanced' : 'simple';
+  document.documentElement.dataset.mode = mode;
+  if (!dom.modeSwitch) return;
+  for (const button of dom.modeSwitch.querySelectorAll('[data-mode]')) {
+    const active = button.dataset.mode === mode;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  }
+}
+
+function setMode(mode) {
+  S.mode = mode === 'advanced' ? 'advanced' : 'simple';
+  storage.set('kh-mode', S.mode);
+  applyMode();
 }
 
 function bindEvents() {
@@ -1055,6 +1869,13 @@ function bindEvents() {
   dom.refreshBtn.addEventListener('click', () => refreshAll());
   dom.quitBtn.addEventListener('click', () => openQuitConfirm());
   dom.themeBtn.addEventListener('click', () => applyTheme(S.theme === 'dark' ? 'light' : 'dark', true));
+  if (dom.modeSwitch) {
+    dom.modeSwitch.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-mode]');
+      if (!button) return;
+      setMode(button.dataset.mode);
+    });
+  }
   dom.backupsBtn.addEventListener('click', () => openBackups());
   if (dom.keysBtn) dom.keysBtn.addEventListener('click', () => openKeys());
   if (dom.healthBtn) dom.healthBtn.addEventListener('click', () => openHealth());
@@ -1294,6 +2115,9 @@ function bindEvents() {
       if (spec) copyText(spec.command, t('toast.commandCopied'));
     } else if (action === 'cfg-effective') {
       openEffective(block);
+    } else if (action === 'cfg-view-key') {
+      const alias = (block.aliases || []).find((item) => item && !item.startsWith('!') && !/[*?]/.test(item));
+      openKeys(alias ? { focusAlias: alias } : {});
     }
   });
 
@@ -1525,7 +2349,7 @@ function renderFrame() {
   dom.navHostsCount.textContent = S.data ? fmt(S.data.stats.servers) : '—';
   dom.navConfigCount.textContent = S.config ? fmt(S.config.stats.hosts) : '—';
   const state = activeState();
-  dom.versionLabel.textContent = state && state.meta && state.meta.version ? `v${state.meta.version}` : 'v1.11.0';
+  dom.versionLabel.textContent = state && state.meta && state.meta.version ? `v${state.meta.version}` : 'v1.12.0';
 
   updateThemeButton();
   updateWindowLabels();
@@ -1912,18 +2736,19 @@ function configCardHtml(block) {
         ${block.user ? `<span class="tag value"><svg class="icon"><use href="#i-user"/></svg>${esc(block.user)}</span>` : ''}
         ${block.port ? `<span class="tag value mono">:${esc(block.port)}</span>` : ''}
         ${block.identityFile ? `<span class="tag value mono" title="${esc(block.identityFile)}"><svg class="icon"><use href="#i-key"/></svg>${esc(block.identityFile)}</span>` : ''}
-        <span class="tag value">${esc(block.optionCount === 1 ? t('config.optionOne') : t('config.options', { n: fmt(block.optionCount) }))}</span>
+        <span class="tag value advanced-only">${esc(block.optionCount === 1 ? t('config.optionOne') : t('config.options', { n: fmt(block.optionCount) }))}</span>
       </div>
-      ${extraLines.length ? `<div class="cfg-extra">${esc(extraLines[0])}${extraLines.length > 1 ? ` <b>+${fmt(extraLines.length - 1)}</b>` : ''}</div>` : ''}
-      <div class="details">
+      ${extraLines.length ? `<div class="cfg-extra advanced-only">${esc(extraLines[0])}${extraLines.length > 1 ? ` <b>+${fmt(extraLines.length - 1)}</b>` : ''}</div>` : ''}
+      <div class="details advanced-only">
         <div class="cfg-detail-meta">${esc(t('config.lineRange', { from: fmt(block.startLine), to: fmt(block.endLine) }))}</div>
         <pre class="ro-block">${esc(block.raw)}</pre>
       </div>
     </div>
     <div class="actions">
       ${connectButtonsHtml(connection, 'cfg-connect', 'cfg-copy-command')}
-      ${connection ? `<button type="button" class="iconbtn" data-act="cfg-effective" title="${esc(t('config.effective'))}" aria-label="${esc(t('config.effective'))}"><svg class="icon"><use href="#i-sliders"/></svg></button>` : ''}
-      <button type="button" class="iconbtn" data-act="cfg-details" title="${esc(t(open ? 'config.hideDetails' : 'config.details'))}" aria-expanded="${open}"><svg class="icon"><use href="#i-${open ? 'eye' : 'list'}"/></svg></button>
+      ${block.identityFile ? `<button type="button" class="iconbtn advanced-only" data-act="cfg-view-key" title="${esc(t('keys.viewForKey'))}" aria-label="${esc(t('keys.viewForKey'))}"><svg class="icon"><use href="#i-key"/></svg></button>` : ''}
+      ${connection ? `<button type="button" class="iconbtn advanced-only" data-act="cfg-effective" title="${esc(t('config.effective'))}" aria-label="${esc(t('config.effective'))}"><svg class="icon"><use href="#i-sliders"/></svg></button>` : ''}
+      <button type="button" class="iconbtn advanced-only" data-act="cfg-details" title="${esc(t(open ? 'config.hideDetails' : 'config.details'))}" aria-expanded="${open}"><svg class="icon"><use href="#i-${open ? 'eye' : 'list'}"/></svg></button>
       <button type="button" class="iconbtn" data-act="cfg-edit" title="${esc(t('config.edit'))}"><svg class="icon"><use href="#i-edit"/></svg></button>
       <button type="button" class="btn danger-ghost" data-act="cfg-delete">
         <svg class="icon"><use href="#i-trash"/></svg><span>${esc(t('config.delete'))}</span>
@@ -2035,7 +2860,9 @@ function configFormErrorMessage(error) {
 
 function openConfigEditor(block) {
   const isEdit = Boolean(block);
-  const host = block || { aliases: '', hostName: '', user: '', port: '', identityFile: '', extra: '' };
+  const host = block
+    ? { ...block, aliases: Array.isArray(block.aliases) ? block.aliases.join(' ') : block.aliases }
+    : { aliases: '', hostName: '', user: '', port: '', identityFile: '', extra: '' };
   const html = `<div class="modal form-modal">
     <div class="modal-head">
       <div class="modal-ico blue"><svg class="icon"><use href="#i-${isEdit ? 'edit' : 'plus'}"/></svg></div>
@@ -2482,7 +3309,7 @@ function groupHtml(group) {
     ${keysFor(group)}
     <div class="actions">
       ${connectButtonsHtml(connection, 'connect', 'copy-command')}
-      ${hasDetails ? `<button type="button" class="iconbtn" data-act="details" title="${esc(t(open ? 'group.hideDetails' : 'group.details'))}" aria-expanded="${open}"><svg class="icon"><use href="#i-${open ? 'eye' : 'list'}"/></svg></button>` : ''}
+      ${hasDetails ? `<button type="button" class="iconbtn advanced-only" data-act="details" title="${esc(t(open ? 'group.hideDetails' : 'group.details'))}" aria-expanded="${open}"><svg class="icon"><use href="#i-${open ? 'eye' : 'list'}"/></svg></button>` : ''}
       <button type="button" class="btn danger-ghost" data-act="delete">
         <svg class="icon"><use href="#i-trash"/></svg><span>${esc(t('group.delete'))}</span>
       </button>
@@ -2601,7 +3428,7 @@ function keysFor(group) {
       ${key.marker ? `<span class="marker">${key.marker === '@revoked' ? esc(t('group.revoked')) : esc(t('group.cert'))}</span>` : ''}
     </button>`).join('');
   const more = group.keys.length > 8 ? `<span class="key more">+${fmt(group.keys.length - 8)}</span>` : '';
-  return `<div class="keys">${chips}${more}</div>`;
+  return `<div class="keys advanced-only">${chips}${more}</div>`;
 }
 
 function detailsFor(group, hasDetails) {
@@ -2621,7 +3448,7 @@ function detailsFor(group, hasDetails) {
         <button type="button" class="iconbtn danger" data-act="delete-line" data-line="${key.line}" title="${esc(t('group.deleteLine'))}"><svg class="icon"><use href="#i-trash"/></svg></button>
       </td>
     </tr>`).join('');
-  return `<div class="details">
+  return `<div class="details advanced-only">
     <table class="linetable">
       <thead><tr>
         <th>${esc(t('group.line'))}</th>

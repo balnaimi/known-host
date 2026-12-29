@@ -24,6 +24,8 @@ It is built for a common homelab problem: a server gets an old DHCP address, so 
 
 > **Platform:** known-host currently runs on **Linux only** (x86_64). There are no Windows or macOS builds, and no mobile app.
 
+> **Personal project:** known-host is a personal project made for personal use and learning. It is not a commercial product and is provided as-is, without warranty. Review the code and keep backups of your SSH files.
+
 ![known-host](docs/desktop.png)
 
 ## Download and run (Linux x86_64)

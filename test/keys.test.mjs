@@ -93,6 +93,7 @@ test('lists public keys, fingerprints, config usage and private-key status', asy
   const demoKey = result.keys[0];
   assert.equal(demoKey.publicPath, path.join(sshDir, 'id_demo.pub'));
   assert.equal(demoKey.privatePath, path.join(sshDir, 'id_demo'));
+  assert.equal(demoKey.identityFile, '~/.ssh/id_demo');
   assert.equal(demoKey.publicKey, demo.line);
   assert.equal(demoKey.comment, 'demo@laptop');
   assert.equal(demoKey.fingerprint, fingerprintOf(demo.base64));
@@ -134,6 +135,23 @@ test('parses multiple keys per file and ignores malformed lines', async (t) => {
   assert.deepEqual(result.keys.map((key) => key.comment), ['first@example', 'second@example']);
 });
 
+test('identityFile keeps keys outside the home directory absolute', async (t) => {
+  const { dir, home, sshDir } = await makeHome(t);
+  const external = publicKey('ssh-ed25519', 'external-blob', 'external@example');
+  const keysDir = path.join(dir, 'external-keys');
+  const privatePath = path.join(keysDir, 'id_external');
+  await fs.mkdir(keysDir, { recursive: true });
+  await fs.writeFile(privatePath, `-----BEGIN OPENSSH PRIVATE KEY-----\n${PRIVATE_SENTINEL}\n`);
+  await fs.chmod(privatePath, 0o600);
+  await fs.writeFile(`${privatePath}.pub`, `${external.line}\n`);
+  await fs.writeFile(path.join(sshDir, 'config'), `Host external\n    IdentityFile ${privatePath}\n`);
+
+  const result = await inspectSshKeys({ home, env: {} });
+  assert.equal(result.keys.length, 1);
+  assert.equal(result.keys[0].identityFile, privatePath);
+  assert.equal(JSON.stringify(result).includes(PRIVATE_SENTINEL), false);
+});
+
 test('reports key quality, bits, duplicates and missing public files', async (t) => {
   const { home, sshDir } = await makeHome(t);
   const shared = publicKey('ssh-ed25519', 'shared-public-blob', 'shared@example');
@@ -159,6 +177,7 @@ test('reports key quality, bits, duplicates and missing public files', async (t)
   assert.equal(result.keys.length, 4);
   assert.equal(result.missingPublic.length, 1);
   assert.equal(result.missingPublic[0].privatePath, path.join(sshDir, 'id_nopub'));
+  assert.equal(result.missingPublic[0].identityFile, '~/.ssh/id_nopub');
   assert.deepEqual(result.missingPublic[0].aliases, ['missing']);
   assert.equal(result.summary.missingPublic, 1);
   assert.equal(result.summary.duplicates, 2);
@@ -234,6 +253,7 @@ test('the keys API returns public keys without private key contents', async (t) 
   assert.equal(body.ok, true);
   assert.equal(body.keys.length, 1);
   assert.equal(body.keys[0].publicKey, key.line);
+  assert.equal(body.keys[0].identityFile, '~/.ssh/id_api');
   assert.deepEqual(body.keys[0].aliases, ['api-demo']);
   assert.deepEqual(body.targets, ['api-demo']);
   assert.equal(body.hosts[0].alias, 'api-demo');

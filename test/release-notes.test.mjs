@@ -48,6 +48,14 @@ test('release notes for 1.12.0 describe modes and key actions', async () => {
   assert.match(notes, /compare\/v1\.11\.0\.\.\.v1\.12\.0/);
 });
 
+test('release notes for 1.13.0 describe the key picker and context menus', async () => {
+  const notes = extractReleaseNotes(await changelog(), '1.13.0');
+  assert.match(notes, /IdentityFile key picker/);
+  assert.match(notes, /context menus/i);
+  assert.match(notes, /right-click/i);
+  assert.match(notes, /compare\/v1\.12\.0\.\.\.v1\.13\.0/);
+});
+
 test('release notes for 1.11.0 describe the SSH keys view', async () => {
   const notes = extractReleaseNotes(await changelog(), '1.11.0');
   assert.match(notes, /SSH keys view/);

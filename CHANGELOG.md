@@ -4,6 +4,24 @@ All notable changes to known-host are documented here. Versions follow Semantic 
 
 ## [Unreleased]
 
+## [1.13.0] - 2027-01-01
+
+### Added
+
+- IdentityFile key picker in the Host editor. It lists usable private keys from `~/.ssh` and configured IdentityFile paths with key type, comment, `.pub` status, and Host usage; selecting a key fills `~/.ssh/...` (or the configured path), shows the matching key details, and keeps the field editable. The list opens automatically for new hosts and hosts without an IdentityFile.
+- Right-click context menus for text: Undo, Redo, Cut, Copy, Paste, Delete, and Select all in editable fields, plus Copy for selected read-only text. Menu labels follow the English/Arabic interface language.
+- The SSH keys API now returns a home-relative `identityFile` path for each key and missing-public entry, so Assign to Host writes `~/.ssh/...` instead of an absolute path.
+
+### Changed
+
+- The Host editor gives HostName a full row and keeps User and Port together, leaving room for longer hostnames and the key list.
+- README, website, and the in-app user guide document the key picker, key details, and right-click text menus.
+- Tests cover the context-menu model and localization, IdentityFile picker wiring, and home-relative key paths.
+
+### Security
+
+- Right-click copy and paste use the system clipboard only when invoked. The app does not read the clipboard automatically or send its contents anywhere.
+
 ## [1.12.0] - 2026-12-29
 
 ### Added

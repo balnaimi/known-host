@@ -8,11 +8,16 @@ const { launchSsh } = require('./terminal.cjs');
 const { runKeyAction } = require('./key-actions.cjs');
 const { downloadUpdateFile, validateUpdateRequest } = require('./update-download.cjs');
 const { Preferences } = require('./preferences.cjs');
+const { buildMenuTemplate, contextMenuItems, menuLabels } = require('./context-menu.cjs');
 
 const APP_NAME = 'known-host';
 const ROOT = path.join(__dirname, '..');
 const DEBUG = process.env.KNOWN_HOST_DEBUG === '1';
 const ICON = path.join(__dirname, 'icon.png');
+const CONTEXT_LOCALES = {
+  en: require('../public/locales/en.json'),
+  ar: require('../public/locales/ar.json'),
+};
 
 app.setName(APP_NAME);
 app.setDesktopName('known-host.desktop');
@@ -91,6 +96,14 @@ function createWindow(url) {
     }
   });
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  mainWindow.webContents.on('context-menu', (_event, params) => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    const language = preferences && preferences.get('kh-lang') === 'ar' ? 'ar' : 'en';
+    const items = contextMenuItems(params, menuLabels(CONTEXT_LOCALES, language));
+    if (!items.length) return;
+    const menu = Menu.buildFromTemplate(buildMenuTemplate(items, mainWindow.webContents));
+    menu.popup({ window: mainWindow });
+  });
   mainWindow.webContents.on('before-input-event', (event, input) => {
     if (input.type !== 'keyDown') return;
     const key = String(input.key || '').toLowerCase();

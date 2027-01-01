@@ -716,6 +716,42 @@ kbd {
 .field input:focus, .field textarea:focus { border-color: var(--accent-line); box-shadow: 0 0 0 3px var(--accent-soft); }
 .field input::placeholder, .field textarea::placeholder { color: var(--faint); opacity: .6; }
 .field small { font-size: 9.5px; color: var(--faint); }
+.identity-row { display: flex; align-items: stretch; gap: 8px; min-width: 0; }
+.identity-row input { flex: 1; min-width: 0; }
+.identity-toggle { height: 38px; padding: 0 12px; font-size: 11px; flex: none; }
+.identity-toggle .icon { width: 14px; height: 14px; }
+.identity-match {
+  display: flex; align-items: flex-start; gap: 7px; margin-top: 7px;
+  color: var(--muted); font-size: 10px; line-height: 1.55;
+}
+.identity-match .icon { flex: none; width: 13px; height: 13px; margin-top: 2px; color: var(--blue); }
+.identity-picker {
+  margin-top: 6px; border: 1px solid var(--border); border-radius: 9px;
+  background: var(--surface-2); overflow: hidden;
+}
+.identity-picker-head {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px;
+  padding: 8px 10px; border-bottom: 1px solid var(--border);
+  color: var(--faint); font-size: 9.5px; line-height: 1.5;
+}
+.identity-picker-head > span:first-child { color: var(--muted); font-weight: 600; }
+.identity-picker-list { display: flex; flex-direction: column; gap: 2px; max-height: 190px; overflow: auto; padding: 4px; }
+.identity-option {
+  display: flex; align-items: center; gap: 9px; width: 100%; padding: 7px 8px;
+  border: 1px solid transparent; border-radius: 7px; background: transparent;
+  color: var(--text); text-align: start; transition: background .14s, border-color .14s;
+}
+.identity-option:hover { background: var(--surface-3); }
+.identity-option.is-active { border-color: var(--accent-line); background: var(--accent-soft); }
+.identity-option > .icon { flex: none; width: 14px; height: 14px; color: var(--blue); }
+.identity-option-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.identity-option-path {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--text); font-family: var(--font-mono); font-size: 10.5px;
+  direction: ltr; text-align: left;
+}
+.identity-option-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font-size: 9.5px; }
+.identity-empty { margin: 0; padding: 10px; color: var(--faint); font-size: 10.5px; line-height: 1.6; }
 .preview-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 14px; font-size: 10.5px; font-weight: 600; color: var(--muted); }
 .preview-label span { font-weight: 400; font-size: 9.5px; color: var(--faint); }
 .cfg-preview {

@@ -101,7 +101,7 @@
           <article class="feature">
             <div class="icon-box"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6.5A2.5 2.5 0 0 0 4 5.5v13A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V9z"/><path d="M14 3v6h6"/><path d="M8 13h8M8 17h5"/></svg></div>
             <h3 data-i18n="features.config.title">SSH config editor</h3>
-            <p data-i18n="features.config.body">Add, edit, and delete Host blocks with a live preview. Global options, comments, Include, and Match stay byte-for-byte untouched.</p>
+            <p data-i18n="features.config.body">Add, edit, and delete Host blocks with a live preview. Pick IdentityFile from detected keys, see key type and usage, and right-click to copy or paste paths. Global options, comments, Include, and Match stay byte-for-byte untouched.</p>
           </article>
           <article class="feature">
             <div class="icon-box"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h10a6 6 0 0 1 0 12H9"/><path d="M8.5 13.5 4 9l4.5-4.5"/></svg></div>
@@ -204,6 +204,7 @@ Offending key for IP in ~/.ssh/known_hosts:27</pre>
             <li data-i18n="config.point2">Extra options such as ProxyJump and ForwardAgent.</li>
             <li data-i18n="config.point3">New hosts land before the first Host * or Match.</li>
             <li data-i18n="config.point4">Include, Match, and global options are shown read-only.</li>
+            <li data-i18n="config.point5">IdentityFile picker with key type, comment, and Host usage.</li>
           </ul>
         </div>
         <figure class="shot-frame split-shot">
@@ -249,11 +250,11 @@ Offending key for IP in ~/.ssh/known_hosts:27</pre>
         <div class="terminal" role="group" aria-label="Install commands" data-i18n-aria-label="install.terminalAria">
           <div class="terminal-top" aria-hidden="true"><i></i><i></i><i></i></div>
           <pre><span class="comment"># Download the latest Linux AppImage from Releases</span>
-<span class="prompt">$</span> chmod +x known-host-1.12.0-x86_64.AppImage
-<span class="prompt">$</span> ./known-host-1.12.0-x86_64.AppImage
+<span class="prompt">$</span> chmod +x known-host-1.13.0-x86_64.AppImage
+<span class="prompt">$</span> ./known-host-1.13.0-x86_64.AppImage
 
 <span class="comment"># No FUSE available?</span>
-<span class="prompt">$</span> APPIMAGE_EXTRACT_AND_RUN=1 ./known-host-1.12.0-x86_64.AppImage</pre>
+<span class="prompt">$</span> APPIMAGE_EXTRACT_AND_RUN=1 ./known-host-1.13.0-x86_64.AppImage</pre>
         </div>
       </div>
     </section>

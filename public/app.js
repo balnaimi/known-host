@@ -47,6 +47,8 @@ const S = {
   view: storage.get('kh-view') === 'config' ? 'config' : 'hosts',
   mode: storage.get('kh-mode') === 'advanced' ? 'advanced' : 'simple',
   data: null,
+  keyData: null,
+  keyDataAt: 0,
   byId: new Map(),
   search: '',
   filter: 'all',
@@ -881,10 +883,19 @@ function updateKeysBadge(count) {
   dom.keysBadge.textContent = fmt(Number(count) || 0);
 }
 
+async function loadKeyData({ force = false } = {}) {
+  const now = Date.now();
+  if (!force && S.keyData && now - S.keyDataAt < 15000) return S.keyData;
+  const data = await api('/api/keys');
+  S.keyData = data;
+  S.keyDataAt = now;
+  updateKeysBadge(data.keys?.length || 0);
+  return data;
+}
+
 async function refreshKeysBadge() {
   try {
-    const data = await api('/api/keys');
-    updateKeysBadge(data.keys?.length || 0);
+    await loadKeyData({ force: true });
   } catch {
     /* The sidebar stays usable if key inspection is unavailable. */
   }
@@ -981,7 +992,7 @@ async function assignKeyToHost(key, host) {
   }
   closeModal();
   if (S.view !== 'config') switchView('config');
-  openConfigEditor({ ...block, identityFile: key.privatePath });
+  openConfigEditor({ ...block, identityFile: key.identityFile || key.privatePath });
   toast(t('keys.assignHint'), { kind: 'info', timeout: 4000 });
 }
 
@@ -1681,8 +1692,7 @@ async function openKeys(options = {}) {
   if (!dom.keysBtn) return;
   dom.keysBtn.disabled = true;
   try {
-    const data = await api('/api/keys');
-    updateKeysBadge(data.keys?.length || 0);
+    const data = await loadKeyData({ force: true });
     renderKeysModal(data, options);
   } catch (error) {
     handleApiError(error);
@@ -2349,7 +2359,7 @@ function renderFrame() {
   dom.navHostsCount.textContent = S.data ? fmt(S.data.stats.servers) : '—';
   dom.navConfigCount.textContent = S.config ? fmt(S.config.stats.hosts) : '—';
   const state = activeState();
-  dom.versionLabel.textContent = state && state.meta && state.meta.version ? `v${state.meta.version}` : 'v1.12.0';
+  dom.versionLabel.textContent = state && state.meta && state.meta.version ? `v${state.meta.version}` : 'v1.13.0';
 
   updateThemeButton();
   updateWindowLabels();
@@ -2858,6 +2868,75 @@ function configFormErrorMessage(error) {
   return error.message || t('config.error.generic');
 }
 
+function identityHome(data = S.keyData) {
+  return (data && (data.home || data.shellHome)) || '';
+}
+
+function identityPickerOptions(data = S.keyData) {
+  const options = [];
+  const seen = new Set();
+  const add = (entry, missingPublic) => {
+    const privatePath = String((entry && entry.privatePath) || '');
+    if (!privatePath || seen.has(privatePath)) return;
+    if (!missingPublic && entry.privateExists === false) return;
+    seen.add(privatePath);
+    options.push({
+      value: String(entry.identityFile || privatePath),
+      privatePath,
+      type: missingPublic ? '' : String(entry.type || ''),
+      bits: missingPublic ? null : entry.bits,
+      comment: missingPublic ? '' : String(entry.comment || ''),
+      aliases: Array.isArray(entry.aliases) ? entry.aliases : [],
+      missingPublic: Boolean(missingPublic),
+      fingerprint: missingPublic ? '' : String(entry.fingerprint || ''),
+    });
+  };
+  for (const key of (data && data.keys) || []) add(key, false);
+  for (const entry of (data && data.missingPublic) || []) add(entry, true);
+  return options;
+}
+
+function identityOptionText(option) {
+  const parts = [];
+  if (option.missingPublic) {
+    parts.push(t('config.identity.missingPublic'));
+  } else {
+    const type = typeLabel(option.type);
+    if (type) parts.push(option.bits ? `${type} ${option.bits}` : type);
+    if (option.comment) parts.push(option.comment);
+  }
+  parts.push(option.aliases.length
+    ? t('config.identity.usedBy', { aliases: option.aliases.join(', ') })
+    : t('config.identity.unused'));
+  return parts.join(' · ');
+}
+
+function resolveIdentityInput(raw, home) {
+  let text = String(raw || '').trim();
+  const root = String(home || '').replace(/\/+$/, '');
+  if (!text) return '';
+  if (text === '~' || text.startsWith('~/')) {
+    if (root) text = expandHomeInput(text, root);
+  } else if (root && text.startsWith('%d/')) {
+    text = `${root}/${text.slice(3)}`;
+  } else if (root) {
+    text = text.replace(/%d/g, root);
+  }
+  if (/%[A-Za-z]/.test(text)) return '';
+  text = text.replace(/\/+$/, '');
+  if (text.endsWith('.pub')) text = text.slice(0, -4);
+  return text;
+}
+
+function findIdentityOption(options, raw, home) {
+  const text = String(raw || '').trim();
+  if (!text) return null;
+  const resolved = resolveIdentityInput(text, home);
+  return options.find((option) => option.value === text
+    || option.privatePath === text
+    || (resolved && option.privatePath === resolved)) || null;
+}
+
 function openConfigEditor(block) {
   const isEdit = Boolean(block);
   const host = block
@@ -2877,7 +2956,7 @@ function openConfigEditor(block) {
           <label>${esc(t('config.field.aliases'))}<span>${esc(t('config.field.aliasesHint'))}</span></label>
           <input name="aliases" class="mono" value="${esc(host.aliases)}" placeholder="nas storage" data-autofocus>
         </div>
-        <div class="field">
+        <div class="field full">
           <label>${esc(t('config.field.hostName'))}<span>${esc(t('config.field.hostNameHint'))}</span></label>
           <input name="hostName" class="mono" value="${esc(host.hostName)}" placeholder="192.168.1.20">
         </div>
@@ -2889,9 +2968,23 @@ function openConfigEditor(block) {
           <label>${esc(t('config.field.port'))}<span>${esc(t('config.field.portHint'))}</span></label>
           <input name="port" inputmode="numeric" value="${esc(host.port)}" placeholder="22">
         </div>
-        <div class="field">
+        <div class="field full identity-field">
           <label>${esc(t('config.field.identityFile'))}<span>${esc(t('config.field.identityFileHint'))}</span></label>
-          <input name="identityFile" class="mono" value="${esc(host.identityFile)}" placeholder="~/.ssh/id_ed25519">
+          <div class="identity-row">
+            <input name="identityFile" class="mono" value="${esc(host.identityFile)}" placeholder="~/.ssh/id_ed25519">
+            <button type="button" class="btn ghost identity-toggle" data-identity-toggle aria-expanded="false" aria-controls="identityPicker">
+              <svg class="icon"><use href="#i-key"/></svg>
+              <span data-identity-toggle-label>${esc(t('config.identity.choose'))}</span>
+            </button>
+          </div>
+          <div class="identity-match" data-identity-match aria-live="polite" hidden></div>
+          <div class="identity-picker" id="identityPicker" data-identity-picker hidden>
+            <div class="identity-picker-head">
+              <span data-identity-heading></span>
+              <span class="identity-picker-hint">${esc(t('config.identity.hint'))}</span>
+            </div>
+            <div class="identity-picker-list" data-identity-list></div>
+          </div>
         </div>
         <div class="field full">
           <label>${esc(t('config.field.extra'))}<span>${esc(t('config.field.extraHint'))}</span></label>
@@ -2915,6 +3008,85 @@ function openConfigEditor(block) {
     const errorBox = modal.querySelector('#configFormError');
     const saveBtn = modal.querySelector('#configSaveBtn');
     const aliasesInput = form.querySelector('[name="aliases"]');
+    const identityInput = form.querySelector('[name="identityFile"]');
+    const identityToggle = form.querySelector('[data-identity-toggle]');
+    const identityPicker = form.querySelector('[data-identity-picker]');
+    const identityList = form.querySelector('[data-identity-list]');
+    const identityHeading = form.querySelector('[data-identity-heading]');
+    const identityMatch = form.querySelector('[data-identity-match]');
+    let identityOptions = [];
+
+    const setIdentityPickerOpen = (open) => {
+      identityPicker.hidden = !open;
+      identityToggle.setAttribute('aria-expanded', String(open));
+      const label = identityToggle.querySelector('[data-identity-toggle-label]');
+      if (label) label.textContent = t(open ? 'config.identity.hide' : 'config.identity.choose');
+    };
+
+    const updateIdentityMatch = () => {
+      const found = findIdentityOption(identityOptions, identityInput.value, identityHome());
+      for (const button of identityList.querySelectorAll('[data-identity-option]')) {
+        const option = identityOptions[Number(button.dataset.identityOption)];
+        const active = option === found;
+        button.classList.toggle('is-active', active);
+        button.setAttribute('aria-pressed', String(active));
+      }
+      if (!found) {
+        identityMatch.hidden = true;
+        identityMatch.innerHTML = '';
+        return;
+      }
+      identityMatch.hidden = false;
+      identityMatch.title = found.fingerprint || '';
+      identityMatch.innerHTML = `<svg class="icon"><use href="#i-key"/></svg><span>${esc(identityOptionText(found))}</span>`;
+    };
+
+    const renderIdentityOptions = (data) => {
+      identityOptions = identityPickerOptions(data || S.keyData);
+      identityHeading.textContent = t('config.identity.title', { n: fmt(identityOptions.length) });
+      const matched = findIdentityOption(identityOptions, identityInput.value, identityHome());
+      identityList.innerHTML = identityOptions.length
+        ? identityOptions.map((option, index) => {
+            const active = option === matched;
+            return `<button type="button" class="identity-option${active ? ' is-active' : ''}" data-identity-option="${index}" aria-pressed="${active}" title="${esc(option.fingerprint || option.privatePath)}">
+              <svg class="icon"><use href="#i-key"/></svg>
+              <span class="identity-option-text">
+                <span class="identity-option-path mono">${esc(option.value)}</span>
+                <span class="identity-option-meta">${esc(identityOptionText(option))}</span>
+              </span>
+            </button>`;
+          }).join('')
+        : `<p class="identity-empty">${esc(t('config.identity.empty'))}</p>`;
+      updateIdentityMatch();
+    };
+
+    identityToggle.addEventListener('click', () => {
+      setIdentityPickerOpen(identityPicker.hidden);
+    });
+    identityList.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-identity-option]');
+      if (!button) return;
+      const option = identityOptions[Number(button.dataset.identityOption)];
+      if (!option) return;
+      identityInput.value = option.value;
+      identityInput.dispatchEvent(new Event('input', { bubbles: true }));
+      setIdentityPickerOpen(false);
+      identityInput.focus();
+    });
+    identityInput.addEventListener('input', updateIdentityMatch);
+
+    if (S.keyData) renderIdentityOptions(S.keyData);
+    else identityList.innerHTML = `<p class="identity-empty">${esc(t('config.identity.loading'))}</p>`;
+    if (!String(host.identityFile || '').trim()) setIdentityPickerOpen(true);
+    loadKeyData({ force: true }).then((data) => {
+      if (!form.isConnected) return;
+      renderIdentityOptions(data);
+    }).catch(() => {
+      if (!form.isConnected || identityOptions.length) return;
+      identityHeading.textContent = '';
+      identityList.innerHTML = `<p class="identity-empty">${esc(t('config.identity.error'))}</p>`;
+      updateIdentityMatch();
+    });
 
     const updatePreview = () => {
       preview.textContent = previewConfigBlock(readConfigForm(form));

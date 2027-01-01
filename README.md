@@ -10,7 +10,7 @@
 A Linux-only native Electron desktop app for SSH host keys, config, and public keys, with Simple and Advanced interface modes. Project website: [balnaimi.github.io/known-host](https://balnaimi.github.io/known-host/).
 
 - **`~/.ssh/known_hosts`** — search, verify live host keys, explain duplicate IPs, review and replace changed keys safely, remove stale entries, and connect.
-- **`~/.ssh/config`** — browse, add, edit, and delete `Host` blocks with a live preview, and resolve effective settings with `ssh -G`.
+- **`~/.ssh/config`** — browse, add, edit, and delete `Host` blocks with a live preview, pick `IdentityFile` from detected keys, and resolve effective settings with `ssh -G`.
 - **Connected workflow** — open SSH in your Linux terminal, copy the exact command, delete changed entries, and connect.
 - **SSH keys** — view and copy public keys, launch `ssh-copy-id` or copy a manual install command, inspect ssh-agent keys, assign keys to Hosts, restore missing `.pub` files, create new keys, and review key quality.
 - **Simple and advanced modes** — show only the essentials or the full set of tools; the choice is saved.
@@ -33,8 +33,8 @@ It is built for a common homelab problem: a server gets an old DHCP address, so 
 The ready-to-use Linux AppImage is published on the [Releases page](https://github.com/balnaimi/known-host/releases/latest). It is Linux-only and it is not committed to Git because the single-file Electron bundle is about 110 MB, above GitHub's 100 MB file limit.
 
 ```bash
-chmod +x known-host-1.12.0-x86_64.AppImage
-./known-host-1.12.0-x86_64.AppImage
+chmod +x known-host-1.13.0-x86_64.AppImage
+./known-host-1.13.0-x86_64.AppImage
 ```
 
 - Opens a native window directly; the app UI does not load in a browser tab. Update release links open in your system browser.
@@ -44,7 +44,7 @@ chmod +x known-host-1.12.0-x86_64.AppImage
 - If FUSE is unavailable on your system:
 
 ```bash
-APPIMAGE_EXTRACT_AND_RUN=1 ./known-host-1.12.0-x86_64.AppImage
+APPIMAGE_EXTRACT_AND_RUN=1 ./known-host-1.13.0-x86_64.AppImage
 ```
 
 Requirements for the AppImage: x86_64 Linux and FUSE 2. Everything else is bundled. The app targets Node.js 24+ for development and for building from source. The AppImage bundles Electron 45.8.2 (Chromium 156, Node.js 24.24.0).
@@ -67,12 +67,14 @@ The update check is a read-only HTTPS GET to `api.github.com` and sends no SSH d
 
 ![Light theme](docs/desktop-light.png)
 
-### Keyboard
+### Keyboard and mouse
 
 - `F1` — open the user guide.
 - `/` — focus search.
 - `Esc` — close the active modal or clear focus.
 - `Ctrl+C`, `Ctrl+V`, and `Ctrl+A` work in inputs through Electron's hidden Edit menu.
+- Right-click any text field for **Undo**, **Redo**, **Cut**, **Copy**, **Paste**, **Delete**, and **Select all**.
+- Right-click selected read-only text to copy it. Text can be selected with the mouse in host cards, config previews, and dialogs.
 
 ## User guide
 
@@ -153,6 +155,7 @@ Simple mode (the default):
 - Every `Host` block is shown as a card with aliases, `HostName`, `User`, `Port`, `IdentityFile`, and option count.
 - Add, edit, and delete hosts from a form with a **live preview** of the block.
 - Extra options (such as `ProxyJump` and `PreferredAuthentications`) go in a separate field, one option per line.
+- The IdentityFile field lists private keys from `~/.ssh` and configured key paths, with the key type, comment, and Host usage. The list opens automatically when IdentityFile is empty; choosing a key fills `~/.ssh/...` and you can still type or paste any path.
 - Editing rewrites **one block only**. Global options, `Include`, `Match`, comments, and unrelated blocks remain byte-for-byte intact.
 - New hosts are inserted **before the first `Host *` or `Match`** block so their priority is not shadowed.
 - Duplicate aliases, invalid ports, and `Host`/`Match` lines inside the extra-options field are rejected.
@@ -163,7 +166,11 @@ Simple mode (the default):
 
 ![SSH config](docs/config.png)
 
-![Host editor](docs/config-editor.png)
+![Host editor with the IdentityFile key picker](docs/config-editor.png)
+
+The IdentityFile key list opens automatically for hosts without a key:
+
+![IdentityFile key picker](docs/config-picker.png)
 
 ## Connect from the app
 
@@ -263,7 +270,7 @@ Server environment variables apply to both the desktop app and its development p
 Example:
 
 ```bash
-KH_HOME=/tmp/kh-demo KH_MAX_BACKUPS=100 ./known-host-1.12.0-x86_64.AppImage
+KH_HOME=/tmp/kh-demo KH_MAX_BACKUPS=100 ./known-host-1.13.0-x86_64.AppImage
 ```
 
 ## Security notes
@@ -274,6 +281,7 @@ KH_HOME=/tmp/kh-demo KH_MAX_BACKUPS=100 ./known-host-1.12.0-x86_64.AppImage
 - Browser mode is a development-only preview on `127.0.0.1`. It has no authentication, is not the shipped desktop app, is not intended for mobile devices, and cannot bind to a LAN interface.
 - The app needs write access to `known_hosts` and `config`. If either file is read-only, a banner appears and writes are disabled.
 - SSH key actions (`ssh-copy-id`, `ssh-keygen`, and `ssh-add`) run only after you click their button and open in the user's terminal. `known-host` does not receive or store passphrases. The key view reads public key files and uses file metadata for private-key status; private-key contents are never read or returned.
+- Copy and paste use the system clipboard only when you invoke a copy button, a right-click menu action, or a keyboard shortcut. The app does not read the clipboard automatically or send its contents anywhere.
 
 ## Development
 
@@ -311,7 +319,7 @@ npm install
 
 - The script uses `node_modules/electron/dist`, or you can pass `ELECTRON_DIST=/path/to/electron/dist`.
 - It uses a cached `appimagetool` in `.cache/` or downloads one if missing.
-- Output: `dist/known-host-1.12.0-x86_64.AppImage` and its `.sha256` checksum.
+- Output: `dist/known-host-1.13.0-x86_64.AppImage` and its `.sha256` checksum.
 - Electron is pinned to version 45.8.2 in `package.json`. `npm install` runs the package's `postinstall` hook to download the Electron runtime.
 
 ## Release process
@@ -324,8 +332,8 @@ The [Release workflow](.github/workflows/release.yml) publishes a GitHub release
 4. Tag the commit and push the tag.
 
 ```bash
-git tag -a v1.12.0 -m "known-host 1.12.0"
-git push origin v1.12.0
+git tag -a v1.13.0 -m "known-host 1.13.0"
+git push origin v1.13.0
 ```
 
 The workflow verifies that the tag matches `package.json`, installs Electron, runs the tests, builds the AppImage, extracts the matching `CHANGELOG.md` section as the release notes, and uploads both the AppImage and its `.sha256` file to the GitHub release. It fails if the changelog section for the tag version is missing. The [Tests workflow](.github/workflows/ci.yml) runs the suite on Node 24 and 26 for pushes and pull requests, and release builds use Node 26.
@@ -336,7 +344,7 @@ The workflow verifies that the tag matches `package.json`, installs Electron, ru
 npm test
 ```
 
-Tests cover both file parsers, exact-token deletion, CRLF endings, hashed HMAC entries, SSH config block editing, duplicate prevention, insertion before `Host *`/`Match`, backup and restore, stale-write rejection (409), safe key replacement, SSH health checks, public-key discovery, key quality and ssh-agent matching, missing public-file recovery, key-action validation and argument planning, interface-mode visibility and persistence, profile preference persistence, `ssh -G` resolution, TCP probes, terminal argument handling, SSE file notifications, the in-app user guide and its localization, in-app update asset validation and download verification, license metadata, localization integrity for the app and the project website, update-check version and release parsing, and release-note extraction from `CHANGELOG.md`.
+Tests cover both file parsers, exact-token deletion, CRLF endings, hashed HMAC entries, SSH config block editing, duplicate prevention, insertion before `Host *`/`Match`, backup and restore, stale-write rejection (409), safe key replacement, SSH health checks, public-key discovery, key quality and ssh-agent matching, missing public-file recovery, key-action validation and argument planning, IdentityFile picker options, right-click context-menu actions and labels, interface-mode visibility and persistence, profile preference persistence, `ssh -G` resolution, TCP probes, terminal argument handling, SSE file notifications, the in-app user guide and its localization, in-app update asset validation and download verification, license metadata, localization integrity for the app and the project website, update-check version and release parsing, and release-note extraction from `CHANGELOG.md`.
 
 ## Project structure
 
@@ -346,6 +354,7 @@ electron/preload.cjs    Narrow window-control and terminal-launch bridge
 electron/terminal.cjs   Linux terminal detection and SSH launch arguments
 electron/key-actions.cjs  Validated ssh-copy-id, ssh-keygen, and ssh-add terminal actions
 electron/preferences.cjs  Profile-backed UI preferences across random local ports
+electron/context-menu.cjs  Localized right-click copy/paste menu model
 electron/update-download.cjs  Allowlisted AppImage download and SHA-256 verification
 server.mjs              Internal HTTP server, JSON API, SSE file events
 lib/known-hosts.mjs     known_hosts parsing, grouping, fingerprints, exact deletion
